@@ -1,0 +1,26 @@
+# Copy to the repository root or to .gitlab/CODEOWNERS and replace the groups.
+# Turn on "Require approval from code owners" for the protected default branch.
+
+* @your-group/service-owners
+
+# Harness files: an agent may not change them (HS-003) and a harness owner must approve.
+[haistack harness][1] @your-group/haistack-owners
+/.gitlab-ci.yml
+/.gitlab/
+/CODEOWNERS
+/.claude/
+/.kiro/
+/.ai-policy.json
+/.mcp.json
+/AGENTS.md
+/CLAUDE.md
+/scripts/verify.sh
+
+# Infrastructure: platform review for IAM, network and data stores (HS-304).
+[infrastructure][1] @your-group/platform-owners
+/infra/
+**/cdk.json
+
+# Database migrations need a named owner (HS-603).
+[migrations][1] @your-group/data-owners
+**/migrations/

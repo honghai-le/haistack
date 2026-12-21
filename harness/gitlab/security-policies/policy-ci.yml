@@ -1,0 +1,14 @@
+# CI configuration that the "haistack verify" pipeline execution policy injects.
+# The jobs run in the reserved stage .pipeline-policy-pre, before the project's own
+# jobs, so a failed haistack check stops the pipeline early.
+include:
+  # Pin to a reviewed release of the component project, never to a branch.
+  - component: $CI_SERVER_FQDN/<your-group>/haistack-ci/verify@0.1.0
+    inputs:
+      stage: .pipeline-policy-pre
+      runner_tags: [haistack]
+      issue_check: required
+      max_lines: 400
+      registries: <npm.registry.example.com pypi.registry.example.com>
+      ai_accounts: <ai-bot-username>
+      secret_fail_on: high

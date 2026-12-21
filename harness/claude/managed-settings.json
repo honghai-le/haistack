@@ -1,0 +1,146 @@
+{
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.azure/**)",
+      "Read(~/.kube/**)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.npmrc)",
+      "Read(~/.pypirc)",
+      "Read(~/.netrc)",
+      "Read(~/.git-credentials)",
+      "Read(~/.haistack/**)",
+      "Edit(./.gitlab-ci.yml)",
+      "Edit(./.gitlab/**)",
+      "Edit(./CODEOWNERS)",
+      "Edit(./.claude/**)",
+      "Edit(./.kiro/**)",
+      "Edit(./.ai-policy.json)",
+      "Edit(./.mcp.json)",
+      "Edit(./.git/**)",
+      "Edit(./.husky/**)",
+      "Edit(~/.claude/settings.json)",
+      "Edit(~/.claude.json)",
+      "Edit(~/.bashrc)",
+      "Edit(~/.zshrc)",
+      "Edit(~/.profile)",
+      "Edit(~/.haistack/**)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(nc *)",
+      "Bash(printenv *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git commit --no-verify *)",
+      "Bash(glab mr merge *)",
+      "Bash(glab mr approve *)",
+      "Bash(glab release *)",
+      "Bash(glab variable *)",
+      "Bash(gh pr merge *)",
+      "Bash(cdk deploy *)",
+      "Bash(cdk destroy *)",
+      "Bash(npx cdk deploy *)",
+      "Bash(npx cdk destroy *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(npm publish *)",
+      "Bash(aws secretsmanager get-secret-value *)",
+      "Bash(haistack-guard *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(glab mr create *)",
+      "Bash(glab mr note *)",
+      "Bash(glab issue note *)",
+      "WebSearch"
+    ],
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(npm test)",
+      "Bash(npm run lint)",
+      "Bash(npm run build)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(npx cdk synth *)",
+      "Bash(npx cdk diff *)",
+      "Bash(./scripts/verify.sh)",
+      "WebFetch(domain:docs.gitlab.com)",
+      "WebFetch(domain:docs.aws.amazon.com)",
+      "WebFetch(domain:code.claude.com)",
+      "WebFetch(domain:kiro.dev)"
+    ]
+  },
+  "allowManagedPermissionRulesOnly": true,
+  "allowManagedHooksOnly": true,
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude session-start --policy /etc/haistack/guard-policy.json", "timeout": 10}
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude prompt --policy /etc/haistack/guard-policy.json", "timeout": 10}
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude pre --policy /etc/haistack/guard-policy.json", "timeout": 30}
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude post --policy /etc/haistack/guard-policy.json", "timeout": 30}
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude session-end --policy /etc/haistack/guard-policy.json"}
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": false,
+    "allowUnsandboxedCommands": false,
+    "network": {
+      "allowedDomains": [
+        "gitlab.example.com",
+        "registry.example.com"
+      ]
+    }
+  },
+  "cleanupPeriodDays": 30,
+  "env": {
+    "CLAUDE_CODE_USE_BEDROCK": "1",
+    "AWS_REGION": "eu-west-1",
+    "AWS_PROFILE": "haistack-bedrock",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "<Bedrock inference profile id or ARN approved for your account>",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "<Bedrock inference profile id or ARN approved for your account>",
+    "ANTHROPIC_CUSTOM_HEADERS": "X-Amzn-Bedrock-GuardrailIdentifier: <GuardrailArn stack output>\nX-Amzn-Bedrock-GuardrailVersion: <GuardrailVersion stack output>",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "HAISTACK_POLICY": "/etc/haistack/guard-policy.json"
+  }
+}

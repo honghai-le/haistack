@@ -1,0 +1,155 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rulebook:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
+      - name: Rendered files match the rulebook
+        run: python3 tools/render.py --check
+      - name: YAML files parse
+        run: |
+          python3 -m pip install --quiet pyyaml
+          git ls-files '*.yml' '*.yaml' | python3 -c '
+          import sys, yaml
+          for path in sys.stdin.read().split():
+              with open(path, encoding="utf-8") as f:
+                  list(yaml.safe_load_all(f))
+              print("ok", path)
+          '
+      - name: JSON files parse
+        run: |
+          git ls-files '*.json' | python3 -c '
+          import json, sys
+          for path in sys.stdin.read().split():
+              with open(path, encoding="utf-8") as f:
+                  json.load(f)
+          print("all JSON files parse")
+          '
+
+  guard:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.x"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Guard tests
+        working-directory: guard
+        run: python3 -m unittest discover -s tests -t .
+
+  guard-wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
+      - name: Build the wheel
+        run: python3 -m pip wheel ./guard --no-deps -w dist
+      - name: Install it offline and check that it blocks a test call
+        run: |
+          python3 -m venv /tmp/haistack-venv
+          /tmp/haistack-venv/bin/pip install --no-index dist/haistack_guard-*.whl
+          echo '{"tool_name":"Bash","tool_input":{"command":"cat .env"},"cwd":"/"}' \
+            | /tmp/haistack-venv/bin/haistack-guard hook claude pre \
+                --policy harness/policy/guard-policy.json --home "$(mktemp -d)" \
+            | grep -q '"deny"'
+      - name: No secrets in the repository
+        run: git ls-files -z | xargs -0 /tmp/haistack-venv/bin/haistack-guard scan secrets
+
+  gitlab-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
+      - run: python3 -m unittest discover -s harness/gitlab/scripts/tests
+
+  infra:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: npm ci
+      - name: Stack tests
+        run: npm test
+      - name: Synth (no AWS access)
+        env:
+          CDK_DEFAULT_ACCOUNT: "111111111111"
+          CDK_DEFAULT_REGION: eu-west-1
+        run: npx cdk synth --quiet
+      - name: Responder tests
+        run: python3 -m unittest discover -s lambda/responder
+
+  aws-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
+      - name: Shell syntax
+        run: for f in scripts/aws/*.sh harness/install/*.sh harness/gitlab/setup/*.sh templates/repo/scripts/*.sh; do bash -n "$f"; done
+      - name: Script tests (fake AWS CLI, real guard)
+        run: python3 -m unittest discover -s scripts/aws/tests
+
+  lab-and-knowledge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
+      - name: Failure records are valid
+        run: |
+          python3 lab/classify_failures.py --check
+          python3 lab/classify_failures.py --check --records lab/examples
+      - name: Lab tests
+        run: python3 -m unittest discover -s lab/tests
+      - name: Knowledge tests
+        run: python3 -m unittest discover -s knowledge/tests

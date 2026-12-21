@@ -1,0 +1,35 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "haistack guard: check each tool call",
+      "trigger": "PreToolUse",
+      "matcher": "*",
+      "action": {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook kiro pre --policy /etc/haistack/guard-policy.json"},
+      "timeout": 30,
+      "enabled": true
+    },
+    {
+      "name": "haistack guard: audit and scan each tool result",
+      "trigger": "PostToolUse",
+      "matcher": "*",
+      "action": {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook kiro post --policy /etc/haistack/guard-policy.json"},
+      "timeout": 30,
+      "enabled": true
+    },
+    {
+      "name": "haistack guard: session start",
+      "trigger": "SessionStart",
+      "action": {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook kiro session-start --policy /etc/haistack/guard-policy.json"},
+      "timeout": 10,
+      "enabled": true
+    },
+    {
+      "name": "haistack guard: session end",
+      "trigger": "SessionEnd",
+      "action": {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook kiro session-end --policy /etc/haistack/guard-policy.json"},
+      "timeout": 10,
+      "enabled": true
+    }
+  ]
+}

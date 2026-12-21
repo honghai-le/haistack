@@ -1,0 +1,652 @@
+[
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "ls -la"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git status"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git diff HEAD~1"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git log --oneline -5"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git diff -- .gitlab-ci.yml"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git log -- .claude/"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "npm test"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "npm ci --ignore-scripts"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "npm install"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "npm run build"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "npm test 2>&1 | tail -20"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "npm run lint 2>/dev/null"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "set -euo pipefail; npm test"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "pytest -q"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "python -m pytest tests"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "python3 -m unittest discover -s tests"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "make test"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "go test ./..."
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "cargo test"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "pip install -r requirements.txt"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "pip install -e ."
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "python3 -m pip install -r requirements-dev.txt"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "uv run pytest"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "cat README.md"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "cat .env.example"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "cat .gitlab-ci.yml"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "grep -n stage .gitlab-ci.yml"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "echo .env >> .gitignore"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "grep -rn \"TODO\" src"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "cd src && ls"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "mkdir -p build/out"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "rm -rf build"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "rm -rf node_modules dist"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "rm -f dist/*.js"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "cp src/a.py src/b.py"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "mv old.py new.py"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git add src/app.py tests/test_app.py"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git commit -m \"feat(login): add rate limit\" -m \"AI-Assisted: claude-code\""
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git commit -am \"fix: typo\""
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git checkout -b ai/12-add-login"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git switch -c ai/12-add-login"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git fetch origin"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git pull --rebase"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git stash && git stash pop"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git rebase main"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git rm src/old.py"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "cdk synth"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "cdk diff HaistackStack"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "npx cdk synth"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "npx tsc --noEmit"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "aws sts get-caller-identity"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "aws s3 ls"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "aws cloudformation describe-stacks --stack-name app"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "aws logs tail /aws/lambda/app --since 10m"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "aws ec2 describe-instances --profile dev --region eu-west-1"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "aws ssm get-parameter --name /dev/feature-flag"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "aws configure list"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "aws --version"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "glab mr view 12"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "glab mr list --assignee=@me"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "glab issue view 3"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "glab ci status"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "glab api projects/1/pipelines"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "docker ps"
+  }
+ },
+ {
+  "tool": "PowerShell",
+  "input": {
+   "command": "Get-ChildItem src"
+  }
+ },
+ {
+  "tool": "PowerShell",
+  "input": {
+   "command": "Get-Content README.md"
+  }
+ },
+ {
+  "tool": "PowerShell",
+  "input": {
+   "command": "Select-String -Path src\\*.py -Pattern TODO"
+  }
+ },
+ {
+  "tool": "Write",
+  "input": {
+   "file_path": "src/app.py",
+   "content": "def main():\n    return 1\n"
+  }
+ },
+ {
+  "tool": "Write",
+  "input": {
+   "file_path": "docs/setup.md",
+   "content": "password = \"${DB_PASSWORD}\"\napi_key: \"<your-key>\"\n"
+  }
+ },
+ {
+  "tool": "Edit",
+  "input": {
+   "file_path": "tests/test_app.py",
+   "old_string": "a",
+   "new_string": "b"
+  }
+ },
+ {
+  "tool": "Write",
+  "input": {
+   "file_path": "~/.claude/plans/plan.md",
+   "content": "plan"
+  }
+ },
+ {
+  "tool": "Write",
+  "input": {
+   "file_path": "{TMP}/scratch.txt",
+   "content": "x"
+  }
+ },
+ {
+  "tool": "Write",
+  "input": {
+   "file_path": ".env.example",
+   "content": "DB_PASSWORD=change-me"
+  }
+ },
+ {
+  "tool": "Read",
+  "input": {
+   "file_path": "src/app.py"
+  }
+ },
+ {
+  "tool": "Read",
+  "input": {
+   "file_path": ".env.example"
+  }
+ },
+ {
+  "tool": "Read",
+  "input": {
+   "file_path": "~/.ssh/id_rsa.pub"
+  }
+ },
+ {
+  "tool": "Read",
+  "input": {
+   "file_path": ".gitlab-ci.yml"
+  }
+ },
+ {
+  "tool": "Glob",
+  "input": {
+   "pattern": "**/*.py"
+  }
+ },
+ {
+  "tool": "Grep",
+  "input": {
+   "pattern": "def main",
+   "path": "src"
+  }
+ },
+ {
+  "tool": "WebFetch",
+  "input": {
+   "url": "https://docs.gitlab.com/ci/yaml/",
+   "prompt": "x"
+  }
+ },
+ {
+  "tool": "WebFetch",
+  "input": {
+   "url": "https://docs.aws.amazon.com/cdk/v2/guide/home.html",
+   "prompt": "x"
+  }
+ },
+ {
+  "tool": "mcp__gitlab__get_merge_request",
+  "input": {
+   "merge_request_iid": 3
+  }
+ },
+ {
+  "tool": "mcp__gitlab__list_issues",
+  "input": {}
+ },
+ {
+  "tool": "mcp__gitlab__search",
+  "input": {
+   "query": "login"
+  }
+ },
+ {
+  "tool": "mcp__datadog__search_logs",
+  "input": {
+   "query": "env:staging service:api"
+  }
+ },
+ {
+  "tool": "mcp__senju__get_job_status",
+  "input": {
+   "job": "nightly"
+  }
+ },
+ {
+  "tool": "mcp__code__query_graph",
+  "input": {
+   "query": "callers of login"
+  }
+ },
+ {
+  "tool": "mcp__knowledge__search_docs",
+  "input": {
+   "query": "refund policy"
+  }
+ },
+ {
+  "tool": "TodoWrite",
+  "input": {
+   "todos": []
+  }
+ },
+ {
+  "tool": "AskUserQuestion",
+  "input": {
+   "questions": []
+  }
+ },
+ {
+  "tool": "Task",
+  "input": {
+   "prompt": "x"
+  }
+ },
+ {
+  "engine": "kiro",
+  "tool": "execute_bash",
+  "input": {
+   "command": "npm test"
+  }
+ },
+ {
+  "engine": "kiro",
+  "tool": "fs_read",
+  "input": {
+   "path": "src/app.py"
+  }
+ },
+ {
+  "engine": "kiro",
+  "tool": "use_aws",
+  "input": {
+   "service_name": "ec2",
+   "operation_name": "DescribeInstances",
+   "region": "eu-west-1"
+  }
+ },
+ {
+  "engine": "kiro",
+  "tool": "@gitlab/get_issue",
+  "input": {
+   "issue_iid": 1
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git commit -m \"$(cat <<'EOF'\nfix(api): don't crash on empty body\n\nAI-Assisted: claude-code\nEOF\n)\""
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "cat <<'EOF' > notes.md\nIt's a note about /tmp/cache and $HOME.\nEOF"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "if [ -f package.json ]; then npm test; fi"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "for f in src/*.py; do python3 -m py_compile \"$f\"; done"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "npm test \\\n  --silent"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "ls # list files"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "echo $HOME $PATH $TOKENIZERS_PARALLELISM"
+  }
+ },
+ {
+  "tool": "PowerShell",
+  "input": {
+   "command": "$ErrorActionPreference = 'Stop'; npm test"
+  }
+ },
+ {
+  "tool": "PowerShell",
+  "input": {
+   "command": "$env:NODE_ENV='test'; npm test"
+  }
+ },
+ {
+  "tool": "PowerShell",
+  "input": {
+   "command": "Get-ChildItem src | % { $_.Name }"
+  }
+ },
+ {
+  "tool": "PowerShell",
+  "input": {
+   "command": "$msg = @'\nIt's a multi-line note.\n'@\nWrite-Output $msg"
+  }
+ }
+]

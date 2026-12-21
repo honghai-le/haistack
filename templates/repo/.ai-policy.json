@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "classification": "internal",
+  "engines_allowed": ["claude", "kiro"],
+  "mcp_servers": ["gitlab", "datadog", "senju", "code", "knowledge"],
+  "taint_mode": "on_detection",
+  "owners": {
+    "service": "@your-group/service-owners",
+    "harness": "@your-group/haistack-owners"
+  }
+}

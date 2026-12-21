@@ -1,0 +1,30 @@
+{
+  "app": "node dist/bin/haistack.js",
+  "watch": { "include": [] },
+  "context": {
+    "haistack": {
+      "name": "haistack",
+      "retentionDays": 1827,
+      "objectLockMode": "COMPLIANCE",
+      "deleteAfterDays": 0,
+      "alertEmails": ["security-team@example.com"],
+      "trail": { "create": true },
+      "gitlab": {
+        "url": "https://gitlab.example.com",
+        "audience": "sts.amazonaws.com",
+        "auditProject": "your-group/haistack-audit",
+        "auditBranch": "main",
+        "exportGroups": ["your-group"],
+        "apps": [
+          { "name": "example", "project": "your-group/example-service", "branch": "main", "stackPattern": "ExampleService*" }
+        ]
+      },
+      "bedrock": {
+        "modelIdPatterns": ["anthropic.*"],
+        "autoKillSwitch": true,
+        "interventionThreshold": 10
+      },
+      "guard": { "denyThreshold": 25 }
+    }
+  }
+}

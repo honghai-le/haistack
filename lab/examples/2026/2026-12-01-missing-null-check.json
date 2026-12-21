@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "2026-12-01-missing-null-check",
+  "date": "2026-12-01",
+  "reported_by": "reviewer-a",
+  "project": "your-group/example-service",
+  "stage": "qa",
+  "tool": "claude-code",
+  "model": "anthropic.claude-opus",
+  "kind": "release-rolled-back",
+  "links": [
+    { "type": "issue", "url": "https://gitlab.example.com/your-group/example-service/-/issues/42" },
+    { "type": "merge-request", "url": "https://gitlab.example.com/your-group/example-service/-/merge_requests/57" },
+    { "type": "incident", "url": "https://gitlab.example.com/your-group/example-service/-/issues/61" }
+  ],
+  "summary": "The AI change passed review and QA in the pilot. In production, customers without a billing address got a 500 error, because the new code read the address without checking for null. The release was rolled back.",
+  "human_feedback": "The acceptance criteria never said what happens when the address is missing, and the tests only used full customer records. Reviewers trusted the green pipeline.",
+  "category": "spec-gap",
+  "category_confirmed_by": "reviewer-a",
+  "rule_ids": ["HS-302"],
+  "status": "closed",
+  "proposal": {
+    "type": "steering-or-skill",
+    "description": "The analyze skill lists the empty and missing cases for every input field in the spec, and the QA skill checks that each one has a test.",
+    "evidence": "The spec had no AC for a missing address, and no test used a customer without one. A listed empty case would have produced both.",
+    "success_measure": "No spec-gap record linked to HS-302 for 90 days after the change."
+  },
+  "decision": {
+    "status": "done",
+    "decided_by": "harness-owner-b",
+    "date": "2026-12-05",
+    "merge_request": "https://gitlab.example.com/your-group/haistack/-/merge_requests/12",
+    "note": "Accepted for analyze and QA. Review again at the next quarterly report."
+  }
+}

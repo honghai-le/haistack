@@ -1,0 +1,69 @@
+# haistack security policies (GitLab Ultimate).
+# Copy this file to `.gitlab/security-policies/policy.yml` in the security policy
+# project that is linked to your top group, and copy policy-ci.yml next to it.
+# Projects in the group cannot remove or skip these policies.
+# Replace every <...> value. Check the keys against your GitLab version.
+---
+pipeline_execution_policy:
+  - name: haistack verify
+    description: >-
+      Runs the haistack MR checks, secret scan, injection scan and the repository's
+      verify command in every pipeline (HS-003, HS-004, HS-101, HS-402 to HS-405).
+    enabled: true
+    # inject_policy (GitLab 17.9 and later) adds these jobs to the project's own
+    # pipeline. On older versions use inject_ci.
+    pipeline_config_strategy: inject_policy
+    content:
+      include:
+        - project: <your-group>/haistack-security-policies
+          file: policy-ci.yml
+          ref: main
+    skip_ci:
+      allowed: false
+    policy_scope:
+      projects:
+        excluding: []
+
+approval_policy:
+  - name: haistack human approval
+    description: >-
+      Every merge request to a protected branch needs a human approval from someone
+      who did not write or commit the change (HS-001). New commits remove approvals.
+    enabled: true
+    rules:
+      - type: any_merge_request
+        branch_type: protected
+        commits: any
+    actions:
+      - type: require_approval
+        approvals_required: 1
+        role_approvers: [developer, maintainer, owner]
+    approval_settings:
+      block_branch_modification: true
+      prevent_pushing_and_force_pushing: true
+      prevent_approval_by_author: true
+      prevent_approval_by_commit_author: true
+      remove_approvals_with_new_commit: true
+      require_password_to_approve: false
+    fallback_behavior:
+      fail: closed
+
+  - name: haistack harness owners approve harness changes
+    description: >-
+      A change to CI files, agent settings or policies needs an approval from the
+      harness owners group (HS-003). CODEOWNERS adds the same rule per project; this
+      policy keeps it when a project edits its CODEOWNERS.
+    enabled: false
+    # Turn this on after you create the group. Approval policies cannot match file
+    # paths, so this rule applies to every MR. Keep it off if that is too strict and
+    # rely on CODEOWNERS with "code owner approval required" on the protected branch.
+    rules:
+      - type: any_merge_request
+        branch_type: protected
+        commits: any
+    actions:
+      - type: require_approval
+        approvals_required: 1
+        group_approvers: [<your-group>/haistack-harness-owners]
+    fallback_behavior:
+      fail: closed

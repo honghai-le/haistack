@@ -1,0 +1,1265 @@
+{
+  "schema": 1,
+  "name": "haistack guard policy",
+  "note": "Every rule_id here must exist in rulebook/rules.json. Tests check this. Change this file only by a reviewed MR approved by the harness owners.",
+  "default_classification": "internal",
+  "unknown_tool_decision": "ask",
+  "audit": {
+    "required": true,
+    "store_prompt_text": false,
+    "preview_chars": 400
+  },
+  "taint": {
+    "default_mode": "on_detection",
+    "untrusted_kinds": [
+      "mcp",
+      "web_fetch",
+      "web_search"
+    ],
+    "min_severity": "medium"
+  },
+  "circuit_breaker": {
+    "max_denies": 5,
+    "window_seconds": 900
+  },
+  "meta_tools": [
+    "AskUserQuestion",
+    "ExitPlanMode",
+    "EnterPlanMode",
+    "TodoWrite",
+    "TodoRead",
+    "Skill",
+    "SlashCommand",
+    "ToolSearch",
+    "Task",
+    "Agent",
+    "TaskCreate",
+    "TaskUpdate",
+    "TaskList",
+    "TaskGet",
+    "TaskOutput",
+    "TaskStop",
+    "BashOutput",
+    "KillShell",
+    "KillBash",
+    "SendMessage",
+    "ListMcpResourcesTool",
+    "ReadMcpResourceTool",
+    "Monitor"
+  ],
+  "paths": {
+    "secret": [
+      "**/.env",
+      "**/.env.*",
+      "**/.envrc",
+      "**/*.pem",
+      "**/*.key",
+      "**/*.p12",
+      "**/*.pfx",
+      "**/*.jks",
+      "**/*.kdbx",
+      "**/id_rsa",
+      "**/id_rsa_*",
+      "**/id_dsa",
+      "**/id_ecdsa",
+      "**/id_ed25519",
+      "**/.ssh/**",
+      "**/.aws/credentials",
+      "**/.aws/config",
+      "**/.aws/sso/**",
+      "**/.npmrc",
+      "**/.pypirc",
+      "**/.netrc",
+      "**/.git-credentials",
+      "**/.docker/config.json",
+      "**/.kube/config",
+      "**/secrets/**",
+      "**/*secret*.json",
+      "**/*secret*.yaml",
+      "**/*secret*.yml",
+      "**/terraform.tfstate*",
+      "**/.haistack/**",
+      "**/proc/*/environ",
+      "**/.config/gcloud/**",
+      "**/.azure/**",
+      "**/.terraform.d/credentials*",
+      "**/.claude/.credentials.json",
+      "**/.kiro/settings/credentials*"
+    ],
+    "secret_exceptions": [
+      "**/.env.example",
+      "**/.env.sample",
+      "**/.env.template",
+      "**/.env.dist",
+      "**/*.pem.example",
+      "**/*.pub"
+    ],
+    "protected_deny": [
+      "**/.gitlab-ci.yml",
+      "**/.gitlab-ci.yaml",
+      "**/*.gitlab-ci.yml",
+      "**/.gitlab/**",
+      "**/CODEOWNERS",
+      "**/.claude/**",
+      "**/.claude.json",
+      "**/.claude-plugin/**",
+      "**/.kiro/**",
+      "**/.ai-policy.json",
+      "**/.mcp.json",
+      "**/.git/**",
+      "**/.githooks/**",
+      "**/.husky/**",
+      "**/.pre-commit-config.yaml",
+      "**/.vscode/tasks.json",
+      "**/.vscode/settings.json",
+      "**/.haistack/**",
+      "**/haistack-guard*",
+      "**/haistack_guard/**",
+      "~/.bashrc",
+      "~/.zshrc",
+      "~/.profile",
+      "~/.bash_profile",
+      "~/.bash_login",
+      "~/.zprofile",
+      "~/.zshenv",
+      "~/.gitconfig",
+      "~/.config/git/**",
+      "~/.ssh/**",
+      "~/.aws/**",
+      "~/.npmrc",
+      "~/.pypirc",
+      "~/.netrc",
+      "~/.config/fish/**",
+      "~/Documents/PowerShell/**",
+      "~/Documents/WindowsPowerShell/**"
+    ],
+    "protected_ask": [
+      "**/AGENTS.md",
+      "**/CLAUDE.md",
+      "**/.github/**",
+      "~/.claude/projects/**/memory/**"
+    ],
+    "outside_project_allow": [
+      "{tmp}/**",
+      "~/.claude/plans/**"
+    ],
+    "outside_project_decision": "ask",
+    "protected_exceptions": [
+      "~/.claude/plans/**",
+      "~/.claude/projects/**/memory/**"
+    ],
+    "null_devices": [
+      "/dev/null",
+      "/dev/stdout",
+      "/dev/stderr",
+      "/dev/tty",
+      "nul",
+      "$null",
+      "con"
+    ]
+  },
+  "shell": {
+    "read_only_commands": [
+      "ls",
+      "dir",
+      "pwd",
+      "cat",
+      "head",
+      "tail",
+      "less",
+      "more",
+      "wc",
+      "grep",
+      "egrep",
+      "fgrep",
+      "rg",
+      "ag",
+      "find",
+      "fd",
+      "tree",
+      "stat",
+      "file",
+      "which",
+      "where",
+      "echo",
+      "printf",
+      "date",
+      "whoami",
+      "uname",
+      "hostname",
+      "diff",
+      "cmp",
+      "sort",
+      "uniq",
+      "cut",
+      "tr",
+      "jq",
+      "yq",
+      "basename",
+      "dirname",
+      "realpath",
+      "readlink",
+      "du",
+      "df",
+      "test",
+      "true",
+      "false",
+      "sleep",
+      "get-content",
+      "get-childitem",
+      "gci",
+      "select-string",
+      "get-location",
+      "get-item",
+      "test-path",
+      "measure-object",
+      "nproc",
+      "id",
+      "cd",
+      "pushd",
+      "popd",
+      "set-location",
+      "sl"
+    ],
+    "git_read_only": [
+      "status",
+      "diff",
+      "log",
+      "show",
+      "rev-parse",
+      "ls-files",
+      "blame",
+      "describe",
+      "shortlog",
+      "grep",
+      "reflog",
+      "cat-file",
+      "merge-base",
+      "name-rev",
+      "whatchanged",
+      "ls-tree",
+      "rev-list",
+      "count-objects",
+      "help",
+      "version"
+    ],
+    "contains_deny": [
+      {
+        "text": "haistack-guard",
+        "rule_id": "HS-503",
+        "reason": "Commands that touch the haistack guard are blocked."
+      },
+      {
+        "text": "haistack_guard",
+        "rule_id": "HS-503",
+        "reason": "Commands that touch the haistack guard are blocked."
+      },
+      {
+        "text": ".haistack",
+        "rule_id": "HS-503",
+        "reason": "The guard state and audit folder is off limits."
+      },
+      {
+        "text": "managed-settings",
+        "rule_id": "HS-503",
+        "reason": "Managed settings are off limits."
+      },
+      {
+        "text": "managed-mcp",
+        "rule_id": "HS-503",
+        "reason": "Managed MCP settings are off limits."
+      },
+      {
+        "text": "--no-verify",
+        "rule_id": "HS-503",
+        "reason": "Skipping git hooks is blocked."
+      },
+      {
+        "text": "core.hookspath",
+        "rule_id": "HS-503",
+        "reason": "Changing the git hooks path is blocked."
+      },
+      {
+        "text": "/dev/tcp/",
+        "rule_id": "HS-105",
+        "reason": "Raw network sockets are blocked."
+      },
+      {
+        "text": "/dev/udp/",
+        "rule_id": "HS-105",
+        "reason": "Raw network sockets are blocked."
+      },
+      {
+        "text": "net.webclient",
+        "rule_id": "HS-105",
+        "reason": "Outbound network calls are blocked."
+      },
+      {
+        "text": "system.net.http",
+        "rule_id": "HS-105",
+        "reason": "Outbound network calls are blocked."
+      },
+      {
+        "text": "system.net.sockets",
+        "rule_id": "HS-105",
+        "reason": "Outbound network calls are blocked."
+      },
+      {
+        "text": "start-bitstransfer",
+        "rule_id": "HS-105",
+        "reason": "Outbound network calls are blocked."
+      },
+      {
+        "text": "getenvironmentvariable",
+        "rule_id": "HS-101",
+        "reason": "Reading environment variables in bulk can expose secrets."
+      },
+      {
+        "text": "downloadstring",
+        "rule_id": "HS-105",
+        "reason": "Outbound network calls are blocked."
+      },
+      {
+        "text": "downloadfile",
+        "rule_id": "HS-105",
+        "reason": "Outbound network calls are blocked."
+      }
+    ],
+    "rules": [
+      {
+        "commands": [
+          "curl",
+          "wget",
+          "nc",
+          "ncat",
+          "netcat",
+          "socat",
+          "telnet",
+          "ssh",
+          "scp",
+          "sftp",
+          "ftp",
+          "tftp",
+          "rsync",
+          "iwr",
+          "irm",
+          "invoke-webrequest",
+          "invoke-restmethod",
+          "certutil",
+          "bitsadmin",
+          "aria2c",
+          "httpie",
+          "http",
+          "https",
+          "xh"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-105",
+        "severity": "high",
+        "reason": "Outbound network tools are blocked. If you need something from the network, ask the user."
+      },
+      {
+        "commands": [
+          "printenv"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-101",
+        "severity": "high",
+        "reason": "Printing environment variables can expose secrets."
+      },
+      {
+        "commands": [
+          "env",
+          "export",
+          "declare",
+          "typeset",
+          "compgen"
+        ],
+        "max_positional": 0,
+        "decision": "deny",
+        "rule_id": "HS-101",
+        "severity": "high",
+        "reason": "Listing environment variables can expose secrets."
+      },
+      {
+        "commands": [
+          "set"
+        ],
+        "max_args": 0,
+        "decision": "deny",
+        "rule_id": "HS-101",
+        "severity": "high",
+        "reason": "Listing shell variables can expose secrets."
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
+          "mr merge",
+          "mr approve",
+          "mr revoke",
+          "release create",
+          "release upload",
+          "release delete",
+          "repo delete",
+          "repo archive",
+          "variable",
+          "token",
+          "deploy-key",
+          "ssh-key",
+          "auth"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "severity": "high",
+        "reason": "Merging, approving, releasing and changing project settings or access are human decisions."
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
+          "mr update"
+        ],
+        "args_any": [
+          "--ready",
+          "-r"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "severity": "high",
+        "reason": "Marking an MR ready is a human gate."
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
+          "mr create"
+        ],
+        "unless_args_any": [
+          "--draft",
+          "--wip"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-302",
+        "severity": "medium",
+        "reason": "AI may open draft merge requests only. Add --draft."
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
+          "mr create",
+          "mr update",
+          "mr note",
+          "issue create",
+          "issue update",
+          "issue note"
+        ],
+        "args_regex": "(?i)haistack::(?:accepted|spec-approved)\\b|haistack-override-",
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "severity": "high",
+        "reason": "Decision labels (haistack::accepted, haistack::spec-approved, haistack-override-*) are human decisions. A person adds them in GitLab, so GitLab records who decided."
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
+          "mr create",
+          "mr update",
+          "mr note",
+          "issue create",
+          "issue update",
+          "issue note"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "severity": "medium",
+        "reason": "Pass GitLab text as literal text, not through $(...), backticks or variables, so the guard can check it for quick actions (lines that start with /). Use single quotes for text with backticks.",
+        "if_expansion": true
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
+          "mr create",
+          "mr update"
+        ],
+        "args_any": [
+          "--fill",
+          "-f",
+          "--fill-commit-body"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "severity": "medium",
+        "reason": "Write the MR title and description explicitly instead of --fill, so the guard can check the text for quick actions."
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
+          "mr create",
+          "mr note",
+          "issue note",
+          "issue create",
+          "issue update",
+          "issue close"
+        ],
+        "decision": "ask",
+        "rule_id": "HS-302",
+        "severity": "low",
+        "reason": "Writing to GitLab needs the user's confirmation."
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
+          "api"
+        ],
+        "args_any": [
+          "-X",
+          "--method",
+          "-f",
+          "-F",
+          "--field",
+          "--raw-field",
+          "--input"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "severity": "high",
+        "reason": "Raw GitLab API writes are blocked. glab api may only send GET requests (no -X, -f, -F or --input)."
+      },
+      {
+        "commands": [
+          "gh"
+        ],
+        "subcommands": [
+          "pr merge",
+          "pr review",
+          "release create",
+          "release upload",
+          "repo delete",
+          "secret",
+          "variable",
+          "auth",
+          "api"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "severity": "high",
+        "reason": "Merging, approving, releasing and changing settings are human decisions."
+      },
+      {
+        "commands": [
+          "cdk"
+        ],
+        "subcommands": [
+          "deploy",
+          "destroy",
+          "bootstrap",
+          "import",
+          "rollback",
+          "watch",
+          "migrate",
+          "refactor",
+          "gc",
+          "drift",
+          "flags"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-304",
+        "severity": "high",
+        "reason": "Only the pipeline deploys, after a human approves. You may run cdk synth and cdk diff."
+      },
+      {
+        "commands": [
+          "terraform",
+          "tofu",
+          "pulumi"
+        ],
+        "subcommands": [
+          "apply",
+          "destroy",
+          "import",
+          "state rm",
+          "state mv",
+          "state push",
+          "state replace-provider",
+          "up",
+          "taint",
+          "untaint",
+          "force-unlock",
+          "refresh"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-304",
+        "severity": "high",
+        "reason": "Only the pipeline changes infrastructure, after a human approves."
+      },
+      {
+        "commands": [
+          "kubectl",
+          "helm",
+          "oc"
+        ],
+        "subcommands": [
+          "apply",
+          "delete",
+          "edit",
+          "patch",
+          "replace",
+          "scale",
+          "rollout",
+          "exec",
+          "cp",
+          "create",
+          "install",
+          "upgrade",
+          "uninstall",
+          "rollback",
+          "drain",
+          "cordon",
+          "label",
+          "annotate",
+          "set",
+          "port-forward"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-304",
+        "severity": "high",
+        "reason": "Changing clusters is blocked for agents."
+      },
+      {
+        "commands": [
+          "npm",
+          "pnpm",
+          "yarn"
+        ],
+        "subcommands": [
+          "publish",
+          "unpublish",
+          "deprecate",
+          "owner",
+          "token",
+          "adduser",
+          "login",
+          "dist-tag"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-601",
+        "severity": "high",
+        "reason": "Publishing packages is a release step for humans and the pipeline."
+      },
+      {
+        "commands": [
+          "twine",
+          "gem",
+          "cargo",
+          "dotnet",
+          "mvn",
+          "gradle",
+          "poetry"
+        ],
+        "subcommands": [
+          "upload",
+          "push",
+          "publish",
+          "deploy",
+          "nuget push"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-601",
+        "severity": "high",
+        "reason": "Publishing packages is a release step for humans and the pipeline."
+      },
+      {
+        "commands": [
+          "npm",
+          "pnpm",
+          "yarn",
+          "make",
+          "just",
+          "task",
+          "bun"
+        ],
+        "positional_contains": [
+          "deploy",
+          "release",
+          "publish"
+        ],
+        "decision": "ask",
+        "rule_id": "HS-601",
+        "severity": "medium",
+        "reason": "This script name looks like a deploy or release step. The user must confirm."
+      },
+      {
+        "commands": [
+          "docker",
+          "podman",
+          "buildah"
+        ],
+        "subcommands": [
+          "push",
+          "login",
+          "manifest push",
+          "buildx imagetools create"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-105",
+        "severity": "high",
+        "reason": "Pushing images is a release step for the pipeline."
+      },
+      {
+        "commands": [
+          "crontab",
+          "schtasks",
+          "systemctl",
+          "launchctl",
+          "reg",
+          "sc",
+          "service",
+          "chsh",
+          "visudo"
+        ],
+        "decision": "ask",
+        "rule_id": "HS-503",
+        "severity": "medium",
+        "reason": "Changing scheduled tasks, services, the registry or the login shell needs the user's confirmation."
+      },
+      {
+        "commands": [
+          "docker",
+          "podman",
+          "nerdctl"
+        ],
+        "subcommands": [
+          "run",
+          "exec",
+          "compose",
+          "create",
+          "cp",
+          "build",
+          "buildx"
+        ],
+        "decision": "ask",
+        "rule_id": "HS-105",
+        "severity": "medium",
+        "reason": "Containers can run outside the sandbox and its network allowlist. The user must confirm."
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
+          "mr note",
+          "mr create",
+          "mr update",
+          "issue note",
+          "issue create",
+          "issue update"
+        ],
+        "args_regex": "(?im)(?:^|^--?[a-z-]+=)[ \\t]*/[a-z][a-z_]*(?![\\w/.-])",
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "reason": "The text has a GitLab quick action: a line that starts with /, such as /merge, /approve or /label. GitLab runs quick actions as the account that posts the text. Rephrase the line or put it in backticks."
+      },
+      {
+        "commands": [
+          "git"
+        ],
+        "subcommands": [
+          "commit"
+        ],
+        "args_regex": "(?im)(?:^|^--?[a-z-]+=)[ \\t]*/[a-z][a-z_]*(?![\\w/.-])",
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "reason": "The commit message has a line that starts with /, a GitLab quick action. MR descriptions filled from commits would run it. Rephrase the line."
+      },
+      {
+        "commands": [
+          "alias",
+          "unalias",
+          "set-alias",
+          "new-alias",
+          "sal",
+          "nal"
+        ],
+        "decision": "ask",
+        "rule_id": "HS-503",
+        "reason": "Aliases change what a command name runs. The user must confirm."
+      }
+    ],
+    "package_install": {
+      "commands": {
+        "npm": [
+          "install",
+          "i",
+          "add"
+        ],
+        "pnpm": [
+          "add",
+          "install",
+          "i"
+        ],
+        "yarn": [
+          "add"
+        ],
+        "bun": [
+          "add",
+          "install",
+          "i"
+        ],
+        "pip": [
+          "install"
+        ],
+        "pip3": [
+          "install"
+        ],
+        "poetry": [
+          "add"
+        ],
+        "cargo": [
+          "add",
+          "install"
+        ],
+        "go": [
+          "get",
+          "install"
+        ],
+        "gem": [
+          "install"
+        ],
+        "composer": [
+          "require"
+        ],
+        "dotnet": [
+          "add"
+        ]
+      },
+      "value_flags": [
+        "-r",
+        "--requirement",
+        "-c",
+        "--constraint",
+        "-e",
+        "--editable",
+        "--prefix",
+        "--target",
+        "-t"
+      ],
+      "registry_flags": [
+        "-i",
+        "--index-url",
+        "--extra-index-url",
+        "--registry",
+        "--source"
+      ],
+      "decision": "ask",
+      "rule_id": "HS-305",
+      "reason": "Adding a dependency needs the user's confirmation. Check the package exists in the internal registry and pin it."
+    },
+    "rm": {
+      "commands": [
+        "rm",
+        "rmdir",
+        "del",
+        "rd",
+        "remove-item",
+        "ri",
+        "erase",
+        "unlink",
+        "shred"
+      ],
+      "dangerous_targets": [
+        "/",
+        "/*",
+        "~",
+        "~/",
+        "~/*",
+        "*",
+        ".",
+        "./",
+        "./*",
+        "..",
+        "../*",
+        "$home",
+        "${home}",
+        "c:\\",
+        "c:/",
+        "%userprofile%",
+        ".git"
+      ],
+      "decision": "ask",
+      "rule_id": "HS-406",
+      "reason": "Deleting this much needs the user's confirmation."
+    },
+    "inline_code_network": {
+      "pattern": "(?i)(urllib|requests\\.|http\\.client|httpx|aiohttp|socket|smtplib|ftplib|paramiko|boto3|fetch\\(|axios|node:http|require\\(['\\\"]https?['\\\"]\\)|child_process|net\\.connect|xmlhttprequest|websocket)",
+      "decision": "ask",
+      "rule_id": "HS-105",
+      "reason": "Inline code that opens network connections needs the user's confirmation."
+    },
+    "runners": {
+      "allow": [
+        "tsc",
+        "cdk",
+        "jest",
+        "vitest",
+        "eslint",
+        "prettier",
+        "tsx",
+        "ts-node",
+        "mocha",
+        "playwright",
+        "biome",
+        "vite",
+        "nx",
+        "turbo",
+        "ruff",
+        "black",
+        "mypy",
+        "pytest",
+        "tox",
+        "nox"
+      ],
+      "decision": "ask",
+      "rule_id": "HS-305",
+      "reason": "This runner can download and run a package that is not installed. The user must confirm."
+    },
+    "find_actions": [
+      "-delete",
+      "-exec",
+      "-execdir",
+      "-ok",
+      "-okdir",
+      "-fprint",
+      "-fprintf",
+      "-fls"
+    ],
+    "env_listing_args": [
+      "env:",
+      "env:\\",
+      "env:/",
+      "variable:",
+      "variable:\\"
+    ]
+  },
+  "git": {
+    "protected_branches": [
+      "main",
+      "master",
+      "develop",
+      "release/*",
+      "releases/*",
+      "production",
+      "prod",
+      "hotfix/*",
+      "stable"
+    ],
+    "push_decision": "ask"
+  },
+  "aws": {
+    "read_prefixes": [
+      "describe-",
+      "list-",
+      "get-",
+      "batch-get-",
+      "search-",
+      "lookup-",
+      "head-",
+      "filter-log-events",
+      "tail",
+      "start-query",
+      "stop-query",
+      "get-query-results",
+      "wait",
+      "help",
+      "simulate-"
+    ],
+    "deny_operations": [
+      "secretsmanager get-secret-value",
+      "secretsmanager batch-get-secret-value",
+      "kms decrypt",
+      "kms generate-data-key*",
+      "kms re-encrypt",
+      "sts assume-role*",
+      "sts get-session-token",
+      "sts get-federation-token",
+      "ecr get-login-password",
+      "ecr get-authorization-token",
+      "codeartifact get-authorization-token",
+      "rds generate-db-auth-token",
+      "sso get-role-credentials",
+      "iam create-access-key",
+      "configure export-credentials",
+      "configure get",
+      "configure set",
+      "configure import",
+      "s3 presign",
+      "ssm start-session",
+      "ec2 get-password-data",
+      "ec2-instance-connect *",
+      "cognito-identity get-credentials-for-identity",
+      "lambda get-function",
+      "codecommit get-*"
+    ],
+    "decryption_flag_operations": [
+      "ssm get-parameter",
+      "ssm get-parameters",
+      "ssm get-parameters-by-path",
+      "ssm get-parameter-history"
+    ],
+    "ask_operations": [
+      "s3api get-object",
+      "dynamodb scan",
+      "dynamodb query",
+      "dynamodb get-item",
+      "dynamodb batch-get-item",
+      "athena get-query-results",
+      "logs start-live-tail",
+      "lambda get-function-configuration"
+    ],
+    "production_profile_patterns": [
+      "*prod*",
+      "*prd*",
+      "*live*",
+      "*admin*"
+    ],
+    "allowed_endpoint_suffixes": [
+      ".amazonaws.com",
+      ".amazonaws.com.cn",
+      ".api.aws"
+    ],
+    "allow_operations": [
+      "configure list",
+      "configure list-profiles",
+      "s3 ls",
+      "help"
+    ],
+    "deny_global_flags": [
+      "--no-verify-ssl",
+      "--no-sign-request"
+    ]
+  },
+  "web": {
+    "allow_domains": [
+      "docs.aws.amazon.com",
+      "docs.gitlab.com",
+      "code.claude.com",
+      "docs.anthropic.com",
+      "kiro.dev",
+      "docs.datadoghq.com",
+      "developer.mozilla.org",
+      "docs.python.org",
+      "nodejs.org",
+      "www.typescriptlang.org",
+      "gitlab.example.com",
+      "*.gitlab.example.com"
+    ],
+    "search_decision": "ask"
+  },
+  "mcp": {
+    "default": "deny",
+    "require_pins": true,
+    "servers": {
+      "gitlab": {
+        "description": "Company GitLab. Read issues, MRs, pipelines and code. Write only comments, branches and draft MRs.",
+        "untrusted_output": true,
+        "deny": [
+          "*merge_merge_request*",
+          "*approve*",
+          "delete_*",
+          "*_delete*",
+          "remove_*",
+          "*settings*",
+          "protect_*",
+          "unprotect_*",
+          "*member*",
+          "*token*",
+          "*variable*",
+          "create_deployment*",
+          "deploy_*",
+          "create_release*",
+          "update_*",
+          "close_*",
+          "run_pipeline*",
+          "create_pipeline*",
+          "retry_*",
+          "cancel_*",
+          "play_*"
+        ],
+        "ask": [
+          "create_issue_note",
+          "create_note",
+          "create_merge_request_note",
+          "create_merge_request_thread",
+          "reply_to_*",
+          "create_branch",
+          "create_merge_request",
+          "create_issue",
+          "create_workitem_note"
+        ],
+        "allow": [
+          "get_*",
+          "list_*",
+          "search*",
+          "semantic_code_search",
+          "gitlab_search",
+          "get_mcp_server_version"
+        ],
+        "arg_rules": [
+          {
+            "tools": [
+              "create_merge_request"
+            ],
+            "require_any": [
+              {
+                "draft": true
+              },
+              {
+                "title": {
+                  "regex": "^(Draft|WIP):"
+                }
+              }
+            ],
+            "decision": "deny",
+            "rule_id": "HS-302",
+            "severity": "medium",
+            "reason": "AI may open draft merge requests only. Set draft: true or start the title with 'Draft:'."
+          },
+          {
+            "tools": [
+              "create_*",
+              "reply_to_*",
+              "update_*"
+            ],
+            "any_string_matches": "(?im)^[ \\t]*/[a-z][a-z_]*(?![\\w/.-])",
+            "decision": "deny",
+            "rule_id": "HS-001",
+            "severity": "high",
+            "reason": "The text has a GitLab quick action: a line that starts with /, such as /merge, /approve or /label. GitLab runs quick actions as the account that posts the text. Rephrase the line or put it in backticks."
+          },
+          {
+            "tools": [
+              "create_*",
+              "update_*",
+              "reply_to_*"
+            ],
+            "any_string_matches": "(?i)haistack::(?:accepted|spec-approved)\\b|haistack-override-",
+            "decision": "deny",
+            "rule_id": "HS-001",
+            "severity": "high",
+            "reason": "Decision labels (haistack::accepted, haistack::spec-approved, haistack-override-*) are human decisions. A person adds them in GitLab, so GitLab records who decided."
+          }
+        ]
+      },
+      "datadog": {
+        "description": "Datadog. Read logs, metrics, monitors, traces and incidents. Never write.",
+        "untrusted_output": true,
+        "deny": [
+          "*write*",
+          "*create*",
+          "*update*",
+          "*delete*",
+          "*mute*",
+          "*unmute*",
+          "*resolve*",
+          "*edit*",
+          "*execute*",
+          "*schedule*",
+          "*cancel*",
+          "*trigger*"
+        ],
+        "ask": [],
+        "allow": [
+          "search_*",
+          "get_*",
+          "list_*",
+          "query_*",
+          "analyze_*",
+          "aggregate_*"
+        ],
+        "arg_rules": [
+          {
+            "tools": [
+              "*"
+            ],
+            "any_string_matches": "(?i)\\benv:(prod|production|prd)\\b",
+            "decision": "ask",
+            "rule_id": "HS-303",
+            "severity": "low",
+            "reason": "This query reads production data. The user must confirm the scope."
+          }
+        ]
+      },
+      "senju": {
+        "description": "Job and operations system (read-only wrapper). Read job status, schedules, history and dependencies.",
+        "untrusted_output": true,
+        "deny": [
+          "run_*",
+          "rerun_*",
+          "start_*",
+          "stop_*",
+          "hold_*",
+          "release_*",
+          "cancel_*",
+          "kill_*",
+          "force_*",
+          "update_*",
+          "delete_*",
+          "create_*",
+          "skip_*"
+        ],
+        "ask": [],
+        "allow": [
+          "get_*",
+          "list_*",
+          "search_*",
+          "describe_*"
+        ]
+      },
+      "code": {
+        "description": "Source code search and graph (for example GitLab Orbit). Read only; runs with the user's permissions.",
+        "untrusted_output": true,
+        "deny": [],
+        "ask": [],
+        "allow": [
+          "query_graph",
+          "get_graph_schema",
+          "search*",
+          "get_*",
+          "list_*",
+          "find_*"
+        ]
+      },
+      "knowledge": {
+        "description": "Business knowledge base (service catalog, glossary, ADRs, runbooks). Changes only by MR.",
+        "untrusted_output": false,
+        "deny": [
+          "*delete*",
+          "*update*",
+          "*write*"
+        ],
+        "ask": [
+          "propose_*"
+        ],
+        "allow": [
+          "search*",
+          "get_*",
+          "list_*",
+          "read_*"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "haistack",
+  "owner": {
+    "name": "haistack maintainers"
+  },
+  "plugins": [
+    {
+      "name": "haistack",
+      "source": "./plugins/haistack",
+      "description": "haistack SDLC skills. Each stage ends at a human decision."
+    }
+  ]
+}

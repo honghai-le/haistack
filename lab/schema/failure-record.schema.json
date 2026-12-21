@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/honghai-le/haistack/lab/schema/failure-record.schema.json",
+  "title": "haistack failure record",
+  "description": "One AI-assisted change that failed, with the human's feedback, the cause a human confirmed, and the harness change the harness owners decided on. lab/classify_failures.py --check enforces this schema and the extra rules in lab/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "date", "reported_by", "project", "stage", "tool", "kind", "links", "summary", "human_feedback", "category", "status", "proposal", "decision"],
+  "properties": {
+    "schema": { "const": 1 },
+    "id": {
+      "description": "Same as the file name without .json: <yyyy-mm-dd>-<short-name>.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "date": { "description": "When the failure was found (UTC).", "type": "string", "format": "date" },
+    "reported_by": { "description": "GitLab username of the human who reported the failure.", "type": "string", "minLength": 1 },
+    "project": { "description": "GitLab project path.", "type": "string", "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$" },
+    "stage": { "enum": ["intake", "analyze", "develop", "qa", "merge-request", "release", "operate"] },
+    "tool": { "enum": ["claude-code", "kiro", "gitlab-duo", "guard", "ci", "other"] },
+    "model": { "description": "Model id, if known.", "type": "string" },
+    "kind": {
+      "enum": ["mr-rejected", "mr-reverted", "pipeline-failed", "release-rolled-back", "incident", "review-missed-problem",
+               "guard-false-positive", "guard-missed", "injection-attempt", "other"]
+    },
+    "links": {
+      "description": "Links to the issue, MR, pipeline or incident. https only.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "url"],
+        "properties": {
+          "type": { "enum": ["issue", "merge-request", "pipeline", "incident", "review", "alert", "other"] },
+          "url": { "type": "string", "pattern": "^https://" }
+        }
+      }
+    },
+    "summary": { "description": "What happened, in a few sentences. No secrets, personal data or production records.", "type": "string", "minLength": 10, "maxLength": 2000 },
+    "human_feedback": { "description": "The human's judgment, in their words. This is the ground truth.", "type": "string", "minLength": 3, "maxLength": 4000 },
+    "category": {
+      "description": "Cause category. The AI suggests one; a human confirms it.",
+      "enum": ["spec-gap", "context-missing", "test-gap", "rule-missing", "rule-too-strict", "tool-misuse", "injection", "model-error", "human-process", "unknown"]
+    },
+    "category_confirmed_by": { "description": "GitLab username of the human who confirmed the category. Required unless status is draft.", "type": "string" },
+    "rule_ids": { "type": "array", "items": { "type": "string", "pattern": "^HS-[0-9]{3}$" }, "uniqueItems": true },
+    "status": { "description": "draft: the AI wrote it; confirmed: a human confirmed the facts and category; closed: decided and, if accepted, done.", "enum": ["draft", "confirmed", "closed"] },
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "description"],
+      "properties": {
+        "type": { "enum": ["rule", "steering-or-skill", "guard-policy", "guard-test", "knowledge", "ci", "mcp", "process", "none"] },
+        "description": { "type": "string", "minLength": 3 },
+        "evidence": { "description": "Why this change would have prevented the failure. Required unless type is none.", "type": "string" },
+        "success_measure": { "description": "How people will know it worked, e.g. no new record with this category and rule for 90 days.", "type": "string" }
+      }
+    },
+    "decision": {
+      "description": "The harness owners' decision (gate G7).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["open", "accepted", "rejected", "done"] },
+        "decided_by": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "merge_request": { "type": "string", "pattern": "^https://" },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

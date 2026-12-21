@@ -1,0 +1,10 @@
+node_modules/
+dist/
+cdk.out/
+__pycache__/
+*.pyc
+.haistack-venv/
+*.egg-info/
+build/
+.venv/
+.DS_Store
