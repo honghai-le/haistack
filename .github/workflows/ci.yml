@@ -46,20 +46,23 @@ jobs:
 
   guard:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.9", "3.x"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python }}
-      - name: Guard tests
+          python-version: "3.x"
+      - name: Guard tests (latest Python)
         working-directory: guard
         run: python3 -m unittest discover -s tests -t .
+      # The guard supports Python 3.9, the system Python of RHEL 9 and Rocky 9 runners.
+      # setup-python has no 3.9 for this runner image, so use the official image.
+      - name: Guard tests (Python 3.9)
+        run: >
+          docker run --rm --network none -v "$PWD:/src:ro" -w /src/guard
+          -e PYTHONDONTWRITEBYTECODE=1 python:3.9-slim
+          python -m unittest discover -s tests -t .
 
   guard-wheel:
     runs-on: ubuntu-latest
