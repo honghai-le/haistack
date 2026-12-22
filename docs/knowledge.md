@@ -1,7 +1,7 @@
 # Knowledge: what the agents know about your business
 
 Agents write better code when they know the business words, the service boundaries, the past
-decisions and the traps. They write worse code when that knowledge is old. haistack keeps
+decisions and the traps. They write worse code when that knowledge is old. slop2ship keeps
 knowledge in one place, owned and dated, and serves it read-only.
 
 ## Sources

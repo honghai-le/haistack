@@ -11,7 +11,7 @@ that prompt injection and jailbreaks work some of the time against every model.
 
 ## Decision
 
-No protection in haistack depends on the model obeying. Every rule that matters for security has
+No protection in slop2ship depends on the model obeying. Every rule that matters for security has
 a deterministic control outside the model: guard hooks, the MCP proxy, managed settings, GitLab
 permissions and settings, CI checks, and IAM. Instructions to the model are there to make good
 behavior likely and to explain blocks, not to enforce.

@@ -1,4 +1,4 @@
-"""haistack alert responder.
+"""slop2ship alert responder.
 
 Input:
 * EventBridge "AWS API Call via CloudTrail" events from the tamper rules: someone
@@ -6,7 +6,7 @@ Input:
   the alerting itself. Changes made with the operator role (the security team)
   get a notice and a record, never the kill switch;
 * SNS messages from CloudWatch alarms (guardrail interventions, guard events,
-  IAM changes to haistack policies, delete attempts on audit records).
+  IAM changes to slop2ship policies, delete attempts on audit records).
 
 For each alert it:
 1. turns the kill switch on when the alert is a kill alert and AUTO_KILL_SWITCH is
@@ -113,7 +113,7 @@ def _classify_alarm(sns, env):
     if not isinstance(message, dict) or "AlarmName" not in message:
         return {
             "kind": "unknown",
-            "title": "Unreadable message on the haistack alarm topic",
+            "title": "Unreadable message on the slop2ship alarm topic",
             "severity": "high",
             "kill": False,
             "notify": True,
@@ -186,8 +186,8 @@ def _notice(alert, record):
     if record["kill_switch"] in ("turned on", "already on"):
         lines.append("AI model calls through Bedrock are stopped. Only a person turns the kill switch off,")
         lines.append("after the incident review: scripts/aws/kill-switch.sh off")
-    lines.append("Runbook: docs/incident-response.md in the haistack repository.")
-    subject = ("haistack: " + alert["title"])[:100]
+    lines.append("Runbook: docs/incident-response.md in the slop2ship repository.")
+    subject = ("slop2ship: " + alert["title"])[:100]
     return subject, "\n".join(lines)
 
 

@@ -50,12 +50,12 @@ class Repo:
     template: Optional[str] = None
 
     def __init__(self) -> None:
-        self.dir = os.path.join(tempfile.mkdtemp(prefix="haistack-mr-"), "repo")
+        self.dir = os.path.join(tempfile.mkdtemp(prefix="slop2ship-mr-"), "repo")
         if Repo.template is None:  # one Git repository for all tests; each test works on a copy
             Repo.template = self.dir
             os.makedirs(self.dir)
             self.first_commit()
-            self.dir = os.path.join(tempfile.mkdtemp(prefix="haistack-mr-"), "repo")
+            self.dir = os.path.join(tempfile.mkdtemp(prefix="slop2ship-mr-"), "repo")
         shutil.copytree(Repo.template, self.dir)
         self.base = self.git("rev-parse", "main").strip()
 
@@ -109,7 +109,7 @@ class CheckMrTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.repo.close()
 
-    def env(self, labels: str = "haistack::ai-assisted", description: str = GOOD_DESCRIPTION,
+    def env(self, labels: str = "ship::ai-assisted", description: str = GOOD_DESCRIPTION,
             branch: str = "ai/5-limit") -> Dict[str, str]:
         return {"CI_PROJECT_ID": "42", "CI_PROJECT_PATH": "group/app", "CI_MERGE_REQUEST_IID": "7",
                 "CI_MERGE_REQUEST_DIFF_BASE_SHA": self.repo.base, "CI_COMMIT_SHA": "HEAD",
@@ -120,7 +120,7 @@ class CheckMrTest(unittest.TestCase):
             design_by: Optional[str] = "architect", mr_events: Optional[List[Dict[str, Any]]] = None) -> FakeApi:
         return FakeApi({
             "projects/42/merge_requests/7": {"description": description, "author": {"username": "dev"},
-                                             "labels": mr_labels if mr_labels is not None else ["haistack::ai-assisted"]},
+                                             "labels": mr_labels if mr_labels is not None else ["ship::ai-assisted"]},
             "projects/group%2Fapp/issues/5": {"labels": ["phase::develop", "status::in-progress", "type::feature"]},
             "projects/group%2Fapp/issues/5/resource_label_events?per_page=100": approved_issue(design_by),
             "projects/42/merge_requests/7/resource_label_events?per_page=100": mr_events or [],
@@ -259,8 +259,8 @@ class CheckMrTest(unittest.TestCase):
 
     def test_missing_design_can_be_overridden_by_a_reviewer(self) -> None:
         self.good_change()
-        labels = ["haistack::ai-assisted", "haistack-override-HS-005"]
-        api = self.api(design_by=None, mr_labels=labels, mr_events=[label_event("haistack-override-HS-005", "reviewer")])
+        labels = ["ship::ai-assisted", "ship-override-HS-005"]
+        api = self.api(design_by=None, mr_labels=labels, mr_events=[label_event("ship-override-HS-005", "reviewer")])
         code, _, out = self.run_checks(self.env(), args(), api)
         self.assertEqual(code, check_mr.EXIT_OK, out)
         self.assertIn("OVERRIDDEN by @reviewer HS-005", " ".join(out.split()))
@@ -321,7 +321,7 @@ class CheckMrTest(unittest.TestCase):
         self.good_change()
         self.repo.write("db/migrations/002.sql", "ALTER TABLE users ADD COLUMN email text;\nDROP TABLE orders;\n")
         self.repo.commit("feat: email\n\nAI-Assisted: claude-code")
-        labels = ["haistack::ai-assisted", "haistack-override-HS-604"]
+        labels = ["ship::ai-assisted", "ship-override-HS-604"]
         self.assertIn("HS-604", self.rules(self.run_checks(self.env(), args(), self.api())[1]))
         for who, blocked in (("dev", True), ("ai-bot", True), ("reviewer", False)):
             api = self.api(labels, mr_events=[label_event(labels[1], who)])
@@ -368,8 +368,8 @@ class CheckMrTest(unittest.TestCase):
     def test_override_by_reviewer_is_accepted(self) -> None:
         self.repo.write("src/app.py", "def limit():\n    return 3\n")
         self.repo.commit("feat: x\n\nAI-Assisted: claude-code")
-        labels = ["haistack::ai-assisted", "haistack-override-HS-402"]
-        api = self.api(mr_labels=labels, mr_events=[label_event("haistack-override-HS-402", "reviewer")])
+        labels = ["ship::ai-assisted", "ship-override-HS-402"]
+        api = self.api(mr_labels=labels, mr_events=[label_event("ship-override-HS-402", "reviewer")])
         code, report, out = self.run_checks(self.env(), args(), api)
         self.assertEqual(code, check_mr.EXIT_OK, out)
         self.assertIn("OVERRIDDEN by @reviewer", out)
@@ -377,13 +377,13 @@ class CheckMrTest(unittest.TestCase):
     def test_override_by_author_or_ai_is_rejected(self) -> None:
         self.repo.write("src/app.py", "def limit():\n    return 3\n")
         self.repo.commit("feat: x\n\nAI-Assisted: claude-code")
-        labels = ["haistack::ai-assisted", "haistack-override-HS-402"]
+        labels = ["ship::ai-assisted", "ship-override-HS-402"]
         for who in ("dev", "ai-bot"):
-            api = self.api(mr_labels=labels, mr_events=[label_event("haistack-override-HS-402", who)])
+            api = self.api(mr_labels=labels, mr_events=[label_event("ship-override-HS-402", who)])
             code, report, _ = self.run_checks(self.env(), args(), api)
             self.assertEqual(code, check_mr.EXIT_BLOCK, who)
-        removed = [label_event("haistack-override-HS-402", "reviewer"),
-                   label_event("haistack-override-HS-402", "reviewer", "remove", "2026-01-02T00:00:00Z")]
+        removed = [label_event("ship-override-HS-402", "reviewer"),
+                   label_event("ship-override-HS-402", "reviewer", "remove", "2026-01-02T00:00:00Z")]
         code, _, _ = self.run_checks(self.env(), args(), self.api(mr_labels=labels, mr_events=removed))
         self.assertEqual(code, check_mr.EXIT_BLOCK)
 
@@ -412,7 +412,7 @@ class CheckMrTest(unittest.TestCase):
         report = os.path.join(self.repo.dir, "report.json")
         old_env = dict(os.environ)
         os.environ.update(env)
-        os.environ.pop("HAISTACK_READ_API_TOKEN", None)
+        os.environ.pop("SLOP2SHIP_READ_API_TOKEN", None)
         out = io.StringIO()
         old, sys.stdout = sys.stdout, out
         try:

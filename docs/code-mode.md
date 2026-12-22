@@ -1,6 +1,6 @@
 # Code mode (direction)
 
-> **Status:** the limits are built, the bridge is not. haistack can run a script in a sandbox, and the MCP proxy can hold a script to
+> **Status:** the limits are built, the bridge is not. slop2ship can run a script in a sandbox, and the MCP proxy can hold a script to
 > read-only calls. The part that lets the script *in* the sandbox call your MCP servers does not exist yet. Until then the model
 > calls MCP tools one by one ([mcp.md](mcp.md)).
 
@@ -13,7 +13,7 @@ script, and a sandbox runs it. The script reads the 10,000 orders, keeps the 5, 
 
 ```mermaid
 flowchart LR
-  M[Model] -->|1 script| R[haistack-sandbox<br/>no network, no keys, time limit]
+  M[Model] -->|1 script| R[ship-sandbox<br/>no network, no keys, time limit]
   R -->|2 each call| P[MCP proxy, code mode<br/>policy, pins, limits, log]
   P -->|3 read-only calls| S[Your MCP servers<br/>unchanged]
   S -->|4 full result| P
@@ -21,7 +21,7 @@ flowchart LR
   R -->|6 short answer: cleaned and limited in size| M
 ```
 
-- **Companies keep their MCP servers.** Nothing changes on the server. haistack makes the library from the tool list that a
+- **Companies keep their MCP servers.** Nothing changes on the server. slop2ship makes the library from the tool list that a
   person already reviewed and pinned.
 - **Large company data stays out of the context.** It stays in the sandbox and is deleted with it.
 - **Fewer tokens.** Anthropic gives one example that went from 150,000 to 2,000 tokens. That is their example, not a
@@ -39,7 +39,7 @@ it. The script is written by a model that may have read a hidden instruction. We
 | Call a tool that asks a person first | Denied in code mode. Nobody can review a loop. The script returns a proposal, and the model makes one normal call that a person confirms | Yes |
 | Call a tool that nobody reviewed, or one that changed | The proxy checks the pin on every call | Yes |
 | Use a tool that sounds read-only but writes, such as `get_or_create_user` | A name is not proof. Code mode starts only for a server with `"read_only_key": true`: a person checked that its key cannot write, so the server refuses too | Yes. The check of the key is a person's work |
-| Use the internet, or read files and keys on the machine | `haistack-sandbox`: no network, no home folder, no keys ([containment.md](containment.md)) | Yes |
+| Use the internet, or read files and keys on the machine | `ship-sandbox`: no network, no home folder, no keys ([containment.md](containment.md)) | Yes |
 | Run forever, or make thousands of calls | Time limit for the sandbox, limit for time and number of calls in the proxy | Yes |
 | Return everything to the model | The size of the output is limited. The guard removes secrets and looks for hidden instructions, as for every tool result | Yes |
 | Hide what it did | The audit log has every sandbox run and every MCP call. The kill switch stops both | Yes. The text of the script is not kept yet |
@@ -51,8 +51,8 @@ local MCP servers run outside it. That is why scripts get their own container, t
 ## Try the limits today
 
 ```bash
-haistack-sandbox -- python3 scripts/late_orders.py            # a script on files in the project, without MCP
-haistack-guard mcp-proxy --server orders --code-mode -- /opt/haistack/mcp/bin/orders-mcp
+ship-sandbox -- python3 scripts/late_orders.py            # a script on files in the project, without MCP
+ship-guard mcp-proxy --server orders --code-mode -- /opt/slop2ship/mcp/bin/orders-mcp
 ```
 
 The second command is the proxy as a script would see it: only read-only calls, at most `max_calls` and `max_seconds`
@@ -76,7 +76,7 @@ Everything that writes stays a single call with a person who confirms it.
 
 ## Open questions
 
-- Python or TypeScript for the library? haistack needs Python already. The two articles below use TypeScript.
+- Python or TypeScript for the library? slop2ship needs Python already. The two articles below use TypeScript.
 - Should names and e-mail addresses be replaced by placeholders before the answer goes to the model?
 
 ## Sources

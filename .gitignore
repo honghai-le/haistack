@@ -3,7 +3,7 @@ dist/
 cdk.out/
 __pycache__/
 *.pyc
-.haistack-venv/
+.slop2ship-venv/
 *.egg-info/
 build/
 .venv/

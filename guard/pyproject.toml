@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "haistack-guard"
+name = "ship-guard"
 version = "0.1.0"
 description = "Deterministic guardrails for AI coding agents: hooks for Claude Code and Kiro, an MCP proxy, a throwaway sandbox and a hash-chained audit log."
 readme = "README.md"
@@ -12,8 +12,8 @@ license = "Apache-2.0"
 dependencies = []
 
 [project.scripts]
-haistack-guard = "haistack_guard.cli:main"
-haistack-sandbox = "haistack_guard.sandbox:main"
+ship-guard = "ship_guard.cli:main"
+ship-sandbox = "ship_guard.sandbox:main"
 
 [tool.setuptools]
-packages = ["haistack_guard"]
+packages = ["ship_guard"]

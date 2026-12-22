@@ -13,20 +13,20 @@ GitLab is where people make the decisions, so it holds the hard boundaries: prot
 ## Set up a group
 
 1. **Service account for AI work.** Create one GitLab service account (or bot user) per AI tool, for example `ai-claude-code`. AI tools push and comment with that account's token, never with a person's token. Give it the Developer role on the projects where AI works, and no role in the group. Put the usernames in the `ai_accounts` input of the verify component: labels added by these accounts never count as human decisions.
-2. **Component project.** Copy `ci-components/` into `your-group/haistack-ci` and tag `0.1.0`.
+2. **Component project.** Copy `ci-components/` into `your-group/slop2ship-ci` and tag `0.1.0`.
 3. **Security policy project.** Copy `security-policies/policy.yml` to `.gitlab/security-policies/policy.yml` in a security policy project, put `policy-ci.yml` next to it, fill in the values, and link the project to your top group. Without Ultimate, include the verify component in each project's `.gitlab-ci.yml` and protect that file with CODEOWNERS; this is weaker, because a maintainer can remove it.
 4. **Each project.** Copy [`templates/repo`](../../templates/repo) into the project, fill in `AGENTS.md`, `CODEOWNERS` and `scripts/verify.sh`, then run `setup/harden-project.sh` for it. Pass `--label-group` with the group that holds your board labels, so that project members, AI accounts included, cannot rename them.
 5. **Tokens.** Add these CI/CD variables to the group:
 
    | Variable | Settings | Used by | Token |
    |---|---|---|---|
-   | `HAISTACK_READ_API_TOKEN` | masked and hidden, **not** protected | `check_mr.py` reads label events and the linked issue | A bot with the Reporter role and only the `read_api` scope. It must be readable in MR pipelines, which run on unprotected branches, so give it nothing that writes. |
-   | `HAISTACK_EXPORT_TOKEN` | masked, hidden, protected | `export_decisions.py` in the audit project | A group access token with the Reporter role and the `read_api` scope. Audit events need the Owner role; without it the export records that they were skipped. |
-   | `HAISTACK_FLOW_TOKEN` | masked, hidden, protected | `flow.py` in the audit project | A group access token with the Reporter role. Scope `read_api` for the report; `api` if it also moves cards. Add its username to `ai_accounts`. |
+   | `SLOP2SHIP_READ_API_TOKEN` | masked and hidden, **not** protected | `check_mr.py` reads label events and the linked issue | A bot with the Reporter role and only the `read_api` scope. It must be readable in MR pipelines, which run on unprotected branches, so give it nothing that writes. |
+   | `SLOP2SHIP_EXPORT_TOKEN` | masked, hidden, protected | `export_decisions.py` in the audit project | A group access token with the Reporter role and the `read_api` scope. Audit events need the Owner role; without it the export records that they were skipped. |
+   | `SLOP2SHIP_FLOW_TOKEN` | masked, hidden, protected | `flow.py` in the audit project | A group access token with the Reporter role. Scope `read_api` for the report; `api` if it also moves cards. Add its username to `ai_accounts`. |
 
    **Database logins** are variables of the project: protected, masked, and limited to one environment (for example `production`). Then only the approved job for that environment can read them. `harden-project.sh` reports a database variable that is set up in another way.
 
-   AWS access uses OIDC roles from the haistack stack. Do not store AWS keys in CI variables; `harden-project.sh` reports them.
+   AWS access uses OIDC roles from the slop2ship stack. Do not store AWS keys in CI variables; `harden-project.sh` reports them.
 
 ## Decisions and who makes them
 
@@ -36,10 +36,10 @@ GitLab is where people make the decisions, so it holds the hard boundaries: prot
 | G2 spec | Approve the spec | Tech lead | `status::approved` in `phase::analyze`; `check_mr.py` checks who set it |
 | G3 design | Approve the design | Architect or tech lead, not the MR author | `status::approved` in `phase::design`; `check_mr.py` checks who set it |
 | G4 merge | Approve and merge | Code owners | Protected branch, code owner approval, approval policy, no approval by author or committers |
-| G5 release | Approve the migrations and the deployment | Release approvers | Protected environment with approval rules; the jobs `haistack-migrate-<environment>` and deploy are manual, migrations first |
+| G5 release | Approve the migrations and the deployment | Release approvers | Protected environment with approval rules; the jobs `slop2ship-migrate-<environment>` and deploy are manual, migrations first |
 | G6 harness | Change rules, CI, policies | Harness owners | CODEOWNERS, `check_mr.py` HS-003 |
 
-G2 and G3 are for the full path. Bugs and chores skip them, unless a person moved the card there or the MR changes a file under `critical_paths` in `.ai-policy.json`. Between G3 and G4 nobody has to approve anything: agents may only open drafts, the developer who asked marks the MR ready, and CI checks it. A failed check can be accepted only with a `haistack-override-<rule>` label from a person who is not the author.
+G2 and G3 are for the full path. Bugs and chores skip them, unless a person moved the card there or the MR changes a file under `critical_paths` in `.ai-policy.json`. Between G3 and G4 nobody has to approve anything: agents may only open drafts, the developer who asked marks the MR ready, and CI checks it. A failed check can be accepted only with a `ship-override-<rule>` label from a person who is not the author.
 
 For G1 to G3 the decision is the board label `status::approved`, set by a person while the card is in that phase. `check_mr.py` reads the label history of the linked issue ([`scripts/board.py`](scripts/board.py)), so the approval still counts after the card moves on. The rules, and how to use your own label names, are in [docs/board.md](../../docs/board.md).
 
@@ -57,8 +57,8 @@ The approval and merge settings are the real protection; the guard and the rules
 
 The components run on shell runners. A shell runner runs every job as the same local user, so a job can read what an earlier job left on the machine. Use these rules:
 
-- Separate runners for MR pipelines and for deployments. Register the deploy runner as **protected**, so only protected branches use it, and tag it `haistack-deploy`.
-- `/opt/haistack` and `/etc/haistack` belong to root and are not writable by the runner user, so a job cannot change the guard or the scripts other jobs run.
+- Separate runners for MR pipelines and for deployments. Register the deploy runner as **protected**, so only protected branches use it, and tag it `slop2ship-deploy`.
+- `/opt/slop2ship` and `/etc/slop2ship` belong to root and are not writable by the runner user, so a job cannot change the guard or the scripts other jobs run.
 - No AWS keys, `~/.aws/credentials`, SSH keys or GitLab tokens in the runner user's home. Jobs get short-lived AWS credentials from OIDC.
 - Turn on `ci_separated_caches` (the setup script does) so unprotected branches cannot poison caches used by protected ones.
 - If you can use Docker or Kubernetes executors later, do; the components work there with the same commands.

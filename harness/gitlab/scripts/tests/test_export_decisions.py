@@ -38,16 +38,16 @@ def routes() -> Dict[str, Any]:
     return {
         "groups/acme/merge_requests": [{
             "id": 900, "iid": 7, "project_id": 42, "title": "Limit login attempts", "state": "merged",
-            "labels": ["haistack::ai-assisted"], "author": {"username": "dev", "name": "Dev Person"},
+            "labels": ["ship::ai-assisted"], "author": {"username": "dev", "name": "Dev Person"},
             "merge_user": {"username": "lead"}, "merged_at": "2026-12-20T10:00:00Z",
             "description": "SECRET-LOOKING TEXT THAT MUST NOT BE COPIED", "web_url": "https://gitlab.example.com/acme/app/-/merge_requests/7"}],
         "projects/42/merge_requests/7/approvals": {"approved_by": [{"user": {"username": "lead"}},
                                                                    {"user": {"username": "qa"}}]},
         "projects/42/merge_requests/7/resource_label_events": [
-            {"label": {"name": "haistack-override-HS-402"}, "action": "add", "user": {"username": "lead"},
+            {"label": {"name": "ship-override-HS-402"}, "action": "add", "user": {"username": "lead"},
              "created_at": "2026-12-20T09:00:00Z"},
             {"label": {"name": "bug"}, "action": "add", "user": {"username": "dev"}, "created_at": "2026-12-20T09:00:00Z"},
-            {"label": {"name": "haistack::ai-assisted"}, "action": "add", "user": {"username": "dev"},
+            {"label": {"name": "ship::ai-assisted"}, "action": "add", "user": {"username": "dev"},
              "created_at": "2026-12-01T09:00:00Z"}],
         "groups/acme/issues": [
             {"id": 500, "iid": 5, "project_id": 42, "title": "Login abuse", "labels": ["phase::develop", "type::feature"],
@@ -72,7 +72,7 @@ def routes() -> Dict[str, Any]:
 
 class ExportTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.dir = tempfile.mkdtemp(prefix="haistack-export-")
+        self.dir = tempfile.mkdtemp(prefix="slop2ship-export-")
 
     def tearDown(self) -> None:
         shutil.rmtree(self.dir, ignore_errors=True)
@@ -88,7 +88,7 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(mr["merged_by"], "lead")
         self.assertTrue(mr["ai_assisted"])
         labels = [r["data"]["label"] for r in records if r["type"] == "label_event"]
-        self.assertCountEqual(labels, ["haistack-override-HS-402", "phase::develop", "status::approved"])
+        self.assertCountEqual(labels, ["ship-override-HS-402", "phase::develop", "status::approved"])
         dep = next(r["data"] for r in records if r["type"] == "deployment")
         self.assertEqual(dep["approvals"][0]["user"], "approver")
         self.assertEqual(dep["pipeline_id"], 555)
@@ -126,7 +126,7 @@ class ExportTest(unittest.TestCase):
 
     def test_main_needs_token(self) -> None:
         old = dict(os.environ)
-        os.environ.pop("HAISTACK_EXPORT_TOKEN", None)
+        os.environ.pop("SLOP2SHIP_EXPORT_TOKEN", None)
         try:
             self.assertEqual(export_decisions.main(["--group", "acme", "--out", self.dir]), 2)
         finally:

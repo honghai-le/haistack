@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""haistack lab: check failure records and report what the harness should learn.
+"""slop2ship lab: check failure records and report what the harness should learn.
 
     python3 lab/classify_failures.py --check            # CI gate: every record is valid
     python3 lab/classify_failures.py --report [--days 90] [--min-count 3]
@@ -41,7 +41,7 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 try:  # Reuse the guard's secret patterns when the repository has them.
     sys.path.insert(0, os.path.join(ROOT, "guard"))
-    from haistack_guard.secrets import find_secrets  # type: ignore
+    from ship_guard.secrets import find_secrets  # type: ignore
 except ImportError:  # pragma: no cover - the lab copied without the guard
     _FALLBACK = [re.compile(p) for p in (r"AKIA[0-9A-Z]{16}", r"glpat-[0-9A-Za-z_-]{20,}", r"-----BEGIN [A-Z ]*PRIVATE KEY-----")]
 
@@ -198,7 +198,7 @@ def report(root: str = RECORDS, days: int = 90, min_count: int = 3, today: Optio
     records, _ = load_records(root)
     rows = [r for _, r in records if isinstance(r, dict) and _is_date(str(r.get("date", "")))]
     recent = [r for r in rows if datetime.date.fromisoformat(r["date"]) >= since]
-    out = ["# haistack lab report", "", "Window: %s to %s (%d days). Records in window: %d of %d." % (since, today, days, len(recent), len(rows)), ""]
+    out = ["# slop2ship lab report", "", "Window: %s to %s (%d days). Records in window: %d of %d." % (since, today, days, len(recent), len(rows)), ""]
 
     def table(title: str, counter: collections.Counter) -> None:
         out.extend(["## " + title, "", "| Value | Count |", "| --- | ---: |"])

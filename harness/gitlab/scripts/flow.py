@@ -2,7 +2,7 @@
 """Keep the board moving, and show where work waits for people.
 
     python3 flow.py move   --group my-group --ai-account ai-bot --ai-account flow-bot
-    python3 flow.py report --group my-group [--days 30] [--out haistack-flow.md]
+    python3 flow.py report --group my-group [--days 30] [--out slop2ship-flow.md]
 
 ``move`` saves people from dragging cards. It never decides anything:
 
@@ -17,7 +17,7 @@ can ever count as a person's approval (check_mr.py reads the label history again
 main work (test cases, acceptance checks), in which phase the work waits
 longest (the bottleneck), and gives one number for speed and one for quality.
 
-Needs HAISTACK_FLOW_TOKEN and CI_API_V4_URL. The token needs the Reporter role in the group,
+Needs SLOP2SHIP_FLOW_TOKEN and CI_API_V4_URL. The token needs the Reporter role in the group,
 with the scope ``read_api`` for the report and ``api`` to move cards. Standard library only.
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ from check_mr import Api, issue_refs, project_ref, side_tasks  # noqa: E402
 
 
 class WriteApi(Api):
-    """The only GitLab write in the haistack scripts: change the labels of one issue."""
+    """The only GitLab write in the slop2ship scripts: change the labels of one issue."""
 
     def set_labels(self, project_id: Any, iid: Any, add: Sequence[str], remove: Sequence[str]) -> None:
         body = urllib.parse.urlencode({"add_labels": ",".join(add), "remove_labels": ",".join(remove)}).encode()
@@ -139,7 +139,7 @@ def task_is_old(api: Api, kanban: board.Board, issue: Dict[str, Any], cards: Dic
 def move_cards(api: WriteApi, kanban: board.Board, group: str, ai_accounts: Set[str]) -> int:
     me = str(api.get("user").get("username") or "").lower()
     if me not in ai_accounts:
-        print("haistack: add @%s to the AI accounts first. Otherwise the labels it sets could count as a person's decision."
+        print("slop2ship: add @%s to the AI accounts first. Otherwise the labels it sets could count as a person's decision."
               % me)
         return 1
     statuses = [entry["name"] for entry in kanban.data["statuses"]]
@@ -274,14 +274,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p.add_argument("mode", choices=["move", "report"])
     p.add_argument("--group", required=True)
     p.add_argument("--days", type=int, default=30)
-    p.add_argument("--labels", help="labels.json (default: the haistack board labels)")
+    p.add_argument("--labels", help="labels.json (default: the slop2ship board labels)")
     p.add_argument("--ai-account", action="append",
-                   default=[a for a in os.environ.get("HAISTACK_AI_ACCOUNTS", "").split(",") if a])
-    p.add_argument("--out", default="haistack-flow.md")
+                   default=[a for a in os.environ.get("SLOP2SHIP_AI_ACCOUNTS", "").split(",") if a])
+    p.add_argument("--out", default="slop2ship-flow.md")
     args = p.parse_args(argv)
-    token, base = os.environ.get("HAISTACK_FLOW_TOKEN", ""), os.environ.get("CI_API_V4_URL", "")
+    token, base = os.environ.get("SLOP2SHIP_FLOW_TOKEN", ""), os.environ.get("CI_API_V4_URL", "")
     if not token or not base:
-        print("haistack: set HAISTACK_FLOW_TOKEN and CI_API_V4_URL")
+        print("slop2ship: set SLOP2SHIP_FLOW_TOKEN and CI_API_V4_URL")
         return 1
     kanban = board.load(args.labels)
     ai_accounts = {a.strip().lower() for a in args.ai_account if a.strip()}

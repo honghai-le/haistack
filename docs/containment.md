@@ -7,7 +7,7 @@ This follows Anthropic's article [How we contain Claude across products](https:/
 (May 2026). Three points from it shaped this page:
 
 - **Watching does not scale.** Their users approved about 93% of the permission questions. A question that always gets
-  "yes" protects nobody. So haistack asks only for decisions, and a boundary does the rest.
+  "yes" protects nobody. So slop2ship asks only for decisions, and a boundary does the rest.
 - **Files and network belong together.** If the agent can read a key *and* reach the internet, one hidden instruction is
   enough to send the key out. Each limit alone is not enough.
 - **A key that is never in the sandbox cannot be stolen from it.**
@@ -23,12 +23,12 @@ flowchart LR
     subgraph O[Box 1: Claude Code sandbox]
       A[Agent's shell commands]
     end
-    subgraph C[Box 2: haistack-sandbox, one container for each run]
+    subgraph C[Box 2: ship-sandbox, one container for each run]
       T[Tests, scripts, migrations]
       D[(Test database<br/>seed data only)]
       T --- D
     end
-    A -->|haistack-sandbox -- COMMAND| C
+    A -->|ship-sandbox -- COMMAND| C
     P[MCP proxy] --- K
   end
   A -. only the package registry .-> R[Registry]
@@ -36,7 +36,7 @@ flowchart LR
   G[GitLab pipeline<br/>after a person approves] --> DB[(Staging and<br/>production database)]
 ```
 
-| | Box 1: Claude Code sandbox | Box 2: `haistack-sandbox` |
+| | Box 1: Claude Code sandbox | Box 2: `ship-sandbox` |
 | --- | --- | --- |
 | For | The small commands: search, edit, build | Running code: tests, scripts, migrations |
 | Files | Writes only in the project and temporary folders. Files with keys are hidden | A **copy** of the project. Nothing the code writes comes back. No home folder |
@@ -49,7 +49,7 @@ If box 1 cannot start, Claude Code does not start (`failIfUnavailable`). If box 
 
 Two commands run outside box 1, because they need something that is not in it. The guard still checks both:
 
-- `haistack-sandbox` needs the container engine. It must be alone on its line, and agents cannot call Docker or Podman directly.
+- `ship-sandbox` needs the container engine. It must be alone on its line, and agents cannot call Docker or Podman directly.
 - `git push` needs the user's Git key. The user confirms it. The guard refuses it when the target is not a remote that is
   set up in the project, when a Git hook would run with that key, or when an option could start another program.
 
@@ -59,7 +59,7 @@ Two commands run outside box 1, because they need something that is not in it. T
 | --- | --- | --- |
 | Git login (SSH key, token) | The user's own key store, outside both boxes | `git push`, after the user confirms |
 | Git signing key | The user's own key store | People. The agent's commits have no signature; the person who merges signs |
-| GitLab and other MCP keys | The process of the MCP server, behind the haistack proxy | Only the calls that the policy allows. The model never sees the key |
+| GitLab and other MCP keys | The process of the MCP server, behind the slop2ship proxy | Only the calls that the policy allows. The model never sees the key |
 | Real database logins | GitLab variables: protected, and limited to one environment | Only the approved job on the protected runner. `harden-project.sh` reports a login that other jobs can read |
 | Cloud logins | Not on the machine. The pipeline gets one for a short time | The approved deployment job |
 | Package registry | No key. Use a registry address that can only download | Both boxes: box 2 gets its packages inside the image |
@@ -71,12 +71,12 @@ GitLab through the MCP proxy.
 ## Database work
 
 1. **The agent writes the migration and its backout step.** Both are files in the merge request.
-2. **It tests them on a throwaway database.** `haistack-sandbox -- ./scripts/verify.sh` starts a new, empty PostgreSQL, runs
+2. **It tests them on a throwaway database.** `ship-sandbox -- ./scripts/verify.sh` starts a new, empty PostgreSQL, runs
    the project's `prepare` commands (migrations, seed data) and then the command. Everything is deleted after the run.
 3. **The user of the test database has no drop rights.** `prepare` runs as `migrator`. The agent's command runs as `agent`:
    it can read and change rows, but it cannot drop, change or empty a table.
 4. **CI stops a migration that deletes data** (HS-604) until a person who is not the author accepts it.
-5. **Only the pipeline touches staging and production.** The job `haistack-migrate-<environment>` waits for the release
+5. **Only the pipeline touches staging and production.** The job `slop2ship-migrate-<environment>` waits for the release
    approver (G5). It is the only job that gets the real login.
 
 Turn it on in the project's `.ai-policy.json`:
@@ -110,7 +110,7 @@ code without an approved spec cannot be merged.
 ## The audit log
 
 The guard writes one line for each tool call, each MCP call and each sandbox run: who, what, which rule, allowed or not. Each
-line contains the hash of the line before it, so `haistack-guard audit verify` finds a changed or missing line. The log starts
+line contains the hash of the line before it, so `ship-guard audit verify` finds a changed or missing line. The log starts
 on the machine. Send it to a place where the user cannot change it ([audit.md](audit.md)).
 
 ## Limits, to be honest
@@ -121,7 +121,7 @@ on the machine. Send it to a place where the user cannot change it ([audit.md](a
   who can choose the commands can get around it. Hooks and local MCP servers run outside it. That is why code runs in box 2, and why the logins of the real
   database and the cloud are never on that machine.
 - **Box 1 does not exist on native Windows.** Use WSL2. Claude Code does not start with these settings otherwise.
-- **Kiro has no box 1 that we can set.** There the guard checks each command, and running code belongs in `haistack-sandbox`.
+- **Kiro has no box 1 that we can set.** There the guard checks each command, and running code belongs in `ship-sandbox`.
 - **Box 2 is a container, not a virtual machine.** It shares the kernel with the machine. For code that you believe is hostile, use
   a machine that you can throw away. It needs Docker; use Docker's rootless mode where you can.
 - **HS-604 looks for patterns** such as `DROP TABLE`. A clever or unusual migration gets past it. The reviewer is the real check.

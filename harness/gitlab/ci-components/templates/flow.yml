@@ -1,7 +1,7 @@
-# haistack flow: moves board cards after a person's decision, and reports where work waits.
-# Use it in the small "haistack-audit" project of your group, with two pipeline schedules:
-#   HAISTACK_FLOW=move     every 15 minutes, for example. Moves cards. It never approves anything.
-#   HAISTACK_FLOW=report   once a week. Read-only. Waiting cards, the bottleneck, speed and quality.
+# slop2ship flow: moves board cards after a person's decision, and reports where work waits.
+# Use it in the small "slop2ship-audit" project of your group, with two pipeline schedules:
+#   SLOP2SHIP_FLOW=move     every 15 minutes, for example. Moves cards. It never approves anything.
+#   SLOP2SHIP_FLOW=report   once a week. Read-only. Waiting cards, the bottleneck, speed and quality.
 spec:
   inputs:
     stage:
@@ -9,34 +9,34 @@ spec:
     group:
       description: Full path of the GitLab group with the board.
     ai_accounts:
-      description: Comma-separated GitLab usernames of AI and bot accounts. The account of HAISTACK_FLOW_TOKEN must be one of them. Use the same list in the verify component.
+      description: Comma-separated GitLab usernames of AI and bot accounts. The account of SLOP2SHIP_FLOW_TOKEN must be one of them. Use the same list in the verify component.
     days:
       type: number
       default: 30
       description: How many days the report looks back.
     runner_tags:
       type: array
-      default: [haistack]
+      default: [slop2ship]
     python_bin:
-      default: /opt/haistack/venv/bin/python
+      default: /opt/slop2ship/venv/bin/python
     share_dir:
-      default: /opt/haistack/share
+      default: /opt/slop2ship/share
 ---
-haistack-flow:
+slop2ship-flow:
   stage: $[[ inputs.stage ]]
   tags: $[[ inputs.runner_tags ]]
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && ($HAISTACK_FLOW == "move" || $HAISTACK_FLOW == "report")
-  resource_group: haistack-flow
+    - if: $CI_PIPELINE_SOURCE == "schedule" && ($SLOP2SHIP_FLOW == "move" || $SLOP2SHIP_FLOW == "report")
+  resource_group: slop2ship-flow
   script:
     - |
       set -euo pipefail
-      # HAISTACK_FLOW_TOKEN: a protected, masked CI/CD variable (group access token, Reporter role).
+      # SLOP2SHIP_FLOW_TOKEN: a protected, masked CI/CD variable (group access token, Reporter role).
       # Scope "read_api" is enough for the report. Moving cards needs "api".
-      HAISTACK_AI_ACCOUNTS="$[[ inputs.ai_accounts ]]" \
-        "$[[ inputs.python_bin ]]" "$[[ inputs.share_dir ]]/harness/gitlab/scripts/flow.py" "$HAISTACK_FLOW" \
-        --group "$[[ inputs.group ]]" --days "$[[ inputs.days ]]" --out haistack-flow.md
+      SLOP2SHIP_AI_ACCOUNTS="$[[ inputs.ai_accounts ]]" \
+        "$[[ inputs.python_bin ]]" "$[[ inputs.share_dir ]]/harness/gitlab/scripts/flow.py" "$SLOP2SHIP_FLOW" \
+        --group "$[[ inputs.group ]]" --days "$[[ inputs.days ]]" --out slop2ship-flow.md
   artifacts:
     when: always
-    paths: [haistack-flow.md]
+    paths: [slop2ship-flow.md]
     expire_in: 90 days

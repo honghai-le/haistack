@@ -5,7 +5,7 @@
 
 ## Context
 
-haistack had eight gates, and most of them were the same for a typo and for a new payment service. AI makes the coding
+slop2ship had eight gates, and most of them were the same for a typo and for a new payment service. AI makes the coding
 faster, so the work then waits at the gates. People also did work that needs no judgment: move the card, reset its
 status, collect test evidence, ask who has to do what.
 

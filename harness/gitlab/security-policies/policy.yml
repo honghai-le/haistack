@@ -1,13 +1,13 @@
-# haistack security policies (GitLab Ultimate).
+# slop2ship security policies (GitLab Ultimate).
 # Copy this file to `.gitlab/security-policies/policy.yml` in the security policy
 # project that is linked to your top group, and copy policy-ci.yml next to it.
 # Projects in the group cannot remove or skip these policies.
 # Replace every <...> value. Check the keys against your GitLab version.
 ---
 pipeline_execution_policy:
-  - name: haistack verify
+  - name: slop2ship verify
     description: >-
-      Runs the haistack MR checks, secret scan, injection scan and the repository's
+      Runs the slop2ship MR checks, secret scan, injection scan and the repository's
       verify command in every pipeline (HS-003, HS-004, HS-101, HS-402 to HS-405).
     enabled: true
     # inject_policy (GitLab 17.9 and later) adds these jobs to the project's own
@@ -15,7 +15,7 @@ pipeline_execution_policy:
     pipeline_config_strategy: inject_policy
     content:
       include:
-        - project: <your-group>/haistack-security-policies
+        - project: <your-group>/slop2ship-security-policies
           file: policy-ci.yml
           ref: main
     skip_ci:
@@ -25,7 +25,7 @@ pipeline_execution_policy:
         excluding: []
 
 approval_policy:
-  - name: haistack human approval
+  - name: slop2ship human approval
     description: >-
       Every merge request to a protected branch needs a human approval from someone
       who did not write or commit the change (HS-001). New commits remove approvals.
@@ -48,7 +48,7 @@ approval_policy:
     fallback_behavior:
       fail: closed
 
-  - name: haistack harness owners approve harness changes
+  - name: slop2ship harness owners approve harness changes
     description: >-
       A change to CI files, agent settings or policies needs an approval from the
       harness owners group (HS-003). CODEOWNERS adds the same rule per project; this
@@ -64,6 +64,6 @@ approval_policy:
     actions:
       - type: require_approval
         approvals_required: 1
-        group_approvers: [<your-group>/haistack-harness-owners]
+        group_approvers: [<your-group>/slop2ship-harness-owners]
     fallback_behavior:
       fail: closed

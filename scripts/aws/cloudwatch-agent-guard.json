@@ -7,8 +7,8 @@
       "files": {
         "collect_list": [
           {
-            "file_path": "/home/gitlab-runner/.haistack/audit/*.jsonl",
-            "log_group_name": "/haistack/guard",
+            "file_path": "/home/gitlab-runner/.slop2ship/audit/*.jsonl",
+            "log_group_name": "/slop2ship/guard",
             "log_stream_name": "{hostname}",
             "timezone": "UTC"
           }

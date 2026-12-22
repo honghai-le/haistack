@@ -3,9 +3,9 @@ import os
 import unittest
 from unittest import mock
 
-from haistack_guard.audit import AuditLog, verify_dir, verify_file
-from haistack_guard.engine import Guard
-from haistack_guard.normalize import normalize
+from ship_guard.audit import AuditLog, verify_dir, verify_file
+from ship_guard.engine import Guard
+from ship_guard.normalize import normalize
 
 from .helpers import FAKE, Sandbox
 
@@ -13,7 +13,7 @@ from .helpers import FAKE, Sandbox
 class EngineTest(unittest.TestCase):
     def setUp(self) -> None:
         self.box = Sandbox()
-        self.env = mock.patch.dict(os.environ, {"HAISTACK_KILL_SWITCH": ""})
+        self.env = mock.patch.dict(os.environ, {"SLOP2SHIP_KILL_SWITCH": ""})
         self.env.start()
 
     def tearDown(self) -> None:
@@ -44,7 +44,7 @@ class EngineTest(unittest.TestCase):
 
     def test_kill_switch_env(self) -> None:
         g = self.guard()
-        with mock.patch.dict(os.environ, {"HAISTACK_KILL_SWITCH": "on"}):
+        with mock.patch.dict(os.environ, {"SLOP2SHIP_KILL_SWITCH": "on"}):
             d = g.pre_tool(self.call("TodoWrite", {"todos": []}))
         self.assertEqual(d.rule_id, "HS-000")
 

@@ -284,7 +284,7 @@
  {
   "tool": "Bash",
   "input": {
-   "command": "cdk diff HaistackStack"
+   "command": "cdk diff Slop2ShipStack"
   }
  },
  {
@@ -658,25 +658,25 @@
  {
   "tool": "Bash",
   "input": {
-   "command": "haistack-sandbox -- ./scripts/verify.sh"
+   "command": "ship-sandbox -- ./scripts/verify.sh"
   }
  },
  {
   "tool": "Bash",
   "input": {
-   "command": "haistack-sandbox -- psql -c 'select count(*) from orders'"
+   "command": "ship-sandbox -- psql -c 'select count(*) from orders'"
   }
  },
  {
   "tool": "Bash",
   "input": {
-   "command": "haistack-sandbox -- sh -c 'npm run migrate && npm test'"
+   "command": "ship-sandbox -- sh -c 'npm run migrate && npm test'"
   }
  },
  {
   "tool": "Bash",
   "input": {
-   "command": "haistack-sandbox -- ./scripts/migrate.sh"
+   "command": "ship-sandbox -- ./scripts/migrate.sh"
   }
  },
  {
@@ -694,7 +694,7 @@
  {
   "tool": "Bash",
   "input": {
-   "command": "haistack-sandbox -- cat .gitlab-ci.yml"
+   "command": "ship-sandbox -- cat .gitlab-ci.yml"
   }
  },
  {
@@ -748,7 +748,7 @@
  {
   "tool": "Bash",
   "input": {
-   "command": "grep -rn haistack-sandbox docs"
+   "command": "grep -rn ship-sandbox docs"
   }
  },
  {

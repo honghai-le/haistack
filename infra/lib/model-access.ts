@@ -3,25 +3,25 @@ import { Duration, Stack } from 'aws-cdk-lib';
 import * as bedrock from 'aws-cdk-lib/aws-bedrock';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
-import { HaistackConfig } from './config';
+import { Slop2ShipConfig } from './config';
 
 /** The statement id the responder and kill-switch.sh use for "kill switch on". */
 export const KILL_SWITCH_ON_SID = 'KillSwitchOn';
 export const KILL_SWITCH_OFF_SID = 'KillSwitchOff';
 
 /** The security team's role: kill switch, Bedrock logging, manual alert records. */
-export function operatorRoleName(config: HaistackConfig): string {
+export function operatorRoleName(config: Slop2ShipConfig): string {
   return `${config.name}-operator`;
 }
 
-export function responderRoleName(config: HaistackConfig): string {
+export function responderRoleName(config: Slop2ShipConfig): string {
   return `${config.name}-responder`;
 }
 
 const MODEL_CALLS = ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream'];
 
 export interface ModelAccessProps {
-  readonly config: HaistackConfig;
+  readonly config: Slop2ShipConfig;
 }
 
 /**
@@ -34,7 +34,7 @@ export interface ModelAccessProps {
  *   makes a new default version that denies every model call. Attach it next to the
  *   invoke policy. Only a person sets the old version back (kill-switch.sh off),
  *   through the operator role. Changes made with that role send a notice; any
- *   other change to haistack policies turns the kill switch on.
+ *   other change to slop2ship policies turns the kill switch on.
  */
 export class ModelAccess extends Construct {
   readonly guardrail: bedrock.CfnGuardrail;
@@ -51,10 +51,10 @@ export class ModelAccess extends Construct {
 
     const guardrailProps: bedrock.CfnGuardrailProps = {
       name: config.name,
-      description: 'haistack: blocks prompt attacks and masks credentials in model calls from AI coding tools.',
-      blockedInputMessaging: 'haistack: the Bedrock guardrail blocked this request (possible prompt attack or secret). '
+      description: 'slop2ship: blocks prompt attacks and masks credentials in model calls from AI coding tools.',
+      blockedInputMessaging: 'slop2ship: the Bedrock guardrail blocked this request (possible prompt attack or secret). '
         + 'The call is logged. Tell the user what you were doing.',
-      blockedOutputsMessaging: 'haistack: the Bedrock guardrail blocked this response. The call is logged.',
+      blockedOutputsMessaging: 'slop2ship: the Bedrock guardrail blocked this response. The call is logged.',
       contentPolicyConfig: {
         filtersConfig: [
           // Prompt attack filtering works on input only; output strength must be NONE.
@@ -91,7 +91,7 @@ export class ModelAccess extends Construct {
     const hash = createHash('sha256').update(JSON.stringify(guardrailProps)).digest('hex').slice(0, 8);
     this.guardrailVersion = new bedrock.CfnGuardrailVersion(this, `GuardrailVersion${hash}`, {
       guardrailIdentifier: this.guardrail.attrGuardrailId,
-      description: `haistack guardrail settings ${hash}`,
+      description: `slop2ship guardrail settings ${hash}`,
     });
     this.guardrailVersionArn = `${this.guardrail.attrGuardrailArn}:${this.guardrailVersion.attrVersion}`;
 
@@ -103,7 +103,7 @@ export class ModelAccess extends Construct {
 
     this.invokePolicy = new iam.ManagedPolicy(this, 'InvokePolicy', {
       managedPolicyName: `${config.name}-bedrock-invoke`,
-      description: 'Call the approved models only through the haistack guardrail.',
+      description: 'Call the approved models only through the slop2ship guardrail.',
       statements: [
         new iam.PolicyStatement({
           sid: 'InvokeWithGuardrail',
@@ -135,7 +135,7 @@ export class ModelAccess extends Construct {
     // default version, which would also undo a kill switch that is on.
     this.killSwitchPolicy = new iam.ManagedPolicy(this, 'KillSwitchPolicy', {
       managedPolicyName: `${config.name}-kill-switch`,
-      description: 'haistack kill switch. This version denies nothing. When the kill switch is on, a newer default version denies every model call.',
+      description: 'slop2ship kill switch. This version denies nothing. When the kill switch is on, a newer default version denies every model call.',
       statements: [
         new iam.PolicyStatement({
           sid: KILL_SWITCH_OFF_SID,
@@ -149,7 +149,7 @@ export class ModelAccess extends Construct {
     // Give sts:AssumeRole on this role only to the security team's permission set.
     this.operatorRole = new iam.Role(this, 'OperatorRole', {
       roleName: operatorRoleName(config),
-      description: 'The security team turns the haistack kill switch on or off and sets up Bedrock logging with this role.',
+      description: 'The security team turns the slop2ship kill switch on or off and sets up Bedrock logging with this role.',
       assumedBy: new iam.AccountRootPrincipal(),
       maxSessionDuration: Duration.hours(1),
     });

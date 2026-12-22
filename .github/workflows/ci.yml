@@ -75,7 +75,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.x"
-      - name: Try to break out of haistack-sandbox (real containers, real database)
+      - name: Try to break out of ship-sandbox (real containers, real database)
         run: |
           docker pull --quiet postgres:16-alpine
           python3 guard/tests/prove_sandbox.py
@@ -93,14 +93,14 @@ jobs:
         run: python3 -m pip wheel ./guard --no-deps -w dist
       - name: Install it offline and check that it blocks a test call
         run: |
-          python3 -m venv /tmp/haistack-venv
-          /tmp/haistack-venv/bin/pip install --no-index dist/haistack_guard-*.whl
+          python3 -m venv /tmp/slop2ship-venv
+          /tmp/slop2ship-venv/bin/pip install --no-index dist/ship_guard-*.whl
           echo '{"tool_name":"Bash","tool_input":{"command":"cat .env"},"cwd":"/"}' \
-            | /tmp/haistack-venv/bin/haistack-guard hook claude pre \
+            | /tmp/slop2ship-venv/bin/ship-guard hook claude pre \
                 --policy harness/policy/guard-policy.json --home "$(mktemp -d)" \
             | grep -q '"deny"'
       - name: No secrets in the repository
-        run: git ls-files -z | xargs -0 /tmp/haistack-venv/bin/haistack-guard scan secrets
+        run: git ls-files -z | xargs -0 /tmp/slop2ship-venv/bin/ship-guard scan secrets
 
   gitlab-scripts:
     runs-on: ubuntu-latest
@@ -138,7 +138,7 @@ jobs:
           CDK_DEFAULT_ACCOUNT: "111111111111"
           CDK_DEFAULT_REGION: eu-west-1
         run: |
-          # cdk.json holds no retention time on purpose: whoever uses haistack must choose it.
+          # cdk.json holds no retention time on purpose: whoever uses slop2ship must choose it.
           if npx cdk synth --quiet; then echo "synth must fail until retentionDays is chosen"; exit 1; fi
           sed -i 's/"retentionDays": null/"retentionDays": 365/' cdk.json
           npx cdk synth --quiet

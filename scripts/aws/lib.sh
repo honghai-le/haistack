@@ -1,7 +1,7 @@
-# Shared helpers for the haistack AWS scripts. Needs bash, the AWS CLI v2 and python3.
+# Shared helpers for the slop2ship AWS scripts. Needs bash, the AWS CLI v2 and python3.
 # shellcheck shell=bash
 
-HAISTACK_STACK="${HAISTACK_STACK:-Haistack}"
+SLOP2SHIP_STACK="${SLOP2SHIP_STACK:-Slop2Ship}"
 
 die() { echo "$(basename "$0"): $*" >&2; exit 1; }
 
@@ -24,9 +24,9 @@ elif r is not None:
 ' "$1"
 }
 
-# stack_output KEY: one output of the haistack stack, or nothing.
+# stack_output KEY: one output of the slop2ship stack, or nothing.
 stack_output() {
-  aws cloudformation describe-stacks --stack-name "$HAISTACK_STACK" --output json \
+  aws cloudformation describe-stacks --stack-name "$SLOP2SHIP_STACK" --output json \
     | json "next((o['OutputValue'] for o in d['Stacks'][0].get('Outputs', []) if o['OutputKey'] == '$1'), None)"
 }
 

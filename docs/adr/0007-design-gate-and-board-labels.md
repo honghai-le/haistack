@@ -17,7 +17,7 @@ board with `phase::`, `status::` and `type::` labels, so people had to keep two 
 1. **A design stage** between analyze and develop, with a human design review (gate G3). The later
    gates move up by one; the harness gate is now G8.
 2. **The board labels are the decision record.** A person approves a phase by setting
-   `status::approved` while the card is in it. The labels that haistack had for this are gone.
+   `status::approved` while the card is in it. The labels that slop2ship had for this are gone.
 3. **CI replays the label history** (`harness/gitlab/scripts/board.py`). Scoped labels replace each other,
    so the current labels do not show earlier approvals; the events do, with names.
 4. **One file for the names**, `rulebook/labels.json`. The guard policy is generated from it.

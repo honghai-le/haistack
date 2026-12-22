@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a haistack knowledge base before the knowledge MCP serves it to AI tools.
+"""Check a slop2ship knowledge base before the knowledge MCP serves it to AI tools.
 
     python3 check_knowledge.py PATH [--today YYYY-MM-DD] [--warn-days 30]
 
@@ -35,7 +35,7 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 try:
     sys.path.insert(0, os.path.join(os.path.dirname(HERE), "guard"))
-    from haistack_guard.secrets import find_secrets  # type: ignore
+    from ship_guard.secrets import find_secrets  # type: ignore
 except ImportError:  # pragma: no cover - the checker copied without the guard
     _FALLBACK = [re.compile(p) for p in (r"AKIA[0-9A-Z]{16}", r"glpat-[0-9A-Za-z_-]{20,}", r"-----BEGIN [A-Z ]*PRIVATE KEY-----")]
 
@@ -100,7 +100,7 @@ def pages(root: str) -> List[str]:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Check a haistack knowledge base.")
+    parser = argparse.ArgumentParser(description="Check a slop2ship knowledge base.")
     parser.add_argument("path", help="knowledge base folder")
     parser.add_argument("--today", type=datetime.date.fromisoformat, default=datetime.datetime.now(datetime.timezone.utc).date())
     parser.add_argument("--warn-days", type=int, default=30)

@@ -1,6 +1,6 @@
 # Principles
 
-These nine principles decide every design question in haistack. When a rule, a tool or a
+These nine principles decide every design question in slop2ship. When a rule, a tool or a
 shortcut conflicts with one of them, the principle wins.
 
 ## 1. Humans decide. AI proposes.
@@ -15,7 +15,7 @@ people may set, `check_mr.py`, protected branches and environments, and the guar
 
 ## 2. The model is not a security boundary.
 
-A model can be tricked by text it reads. So no protection in haistack depends on the model
+A model can be tricked by text it reads. So no protection in slop2ship depends on the model
 following its instructions. Instructions (AGENTS.md, steering, skills) make good behavior
 likely; deterministic checks make bad behavior impossible or visible: hooks, the MCP proxy,
 GitLab settings, CI and IAM.
@@ -46,7 +46,7 @@ can cost the company.
 ## 6. Break the lethal trifecta.
 
 An agent that can (a) read private data, (b) read untrusted text and (c) send data out can be
-turned against you by prompt injection. haistack breaks the third leg: agents have no open
+turned against you by prompt injection. slop2ship breaks the third leg: agents have no open
 network access (HS-105), the code they write runs without network and keys, MCP servers are read-only by default (HS-302), and after an agent reads
 suspicious text every further action needs a person's approval (HS-202, taint mode).
 

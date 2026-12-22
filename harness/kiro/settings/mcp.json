@@ -1,50 +1,50 @@
 {
   "mcpServers": {
     "gitlab": {
-      "command": "/opt/haistack/venv/bin/haistack-guard",
+      "command": "/opt/slop2ship/venv/bin/ship-guard",
       "args": [
         "mcp-proxy",
         "--policy",
-        "/etc/haistack/guard-policy.json",
+        "/etc/slop2ship/guard-policy.json",
         "--server",
         "gitlab",
         "--pins",
-        "/etc/haistack/mcp-pins.json",
+        "/etc/slop2ship/mcp-pins.json",
         "--",
-        "/opt/haistack/mcp/node_modules/.bin/mcp-remote",
+        "/opt/slop2ship/mcp/node_modules/.bin/mcp-remote",
         "https://gitlab.example.com/api/v4/mcp"
       ],
       "disabled": false,
       "autoApprove": []
     },
     "code": {
-      "command": "/opt/haistack/venv/bin/haistack-guard",
+      "command": "/opt/slop2ship/venv/bin/ship-guard",
       "args": [
         "mcp-proxy",
         "--policy",
-        "/etc/haistack/guard-policy.json",
+        "/etc/slop2ship/guard-policy.json",
         "--server",
         "code",
         "--pins",
-        "/etc/haistack/mcp-pins.json",
+        "/etc/slop2ship/mcp-pins.json",
         "--",
-        "/opt/haistack/mcp/bin/code-mcp"
+        "/opt/slop2ship/mcp/bin/code-mcp"
       ],
       "disabled": false,
       "autoApprove": []
     },
     "knowledge": {
-      "command": "/opt/haistack/venv/bin/haistack-guard",
+      "command": "/opt/slop2ship/venv/bin/ship-guard",
       "args": [
         "mcp-proxy",
         "--policy",
-        "/etc/haistack/guard-policy.json",
+        "/etc/slop2ship/guard-policy.json",
         "--server",
         "knowledge",
         "--pins",
-        "/etc/haistack/mcp-pins.json",
+        "/etc/slop2ship/mcp-pins.json",
         "--",
-        "/opt/haistack/mcp/bin/knowledge-mcp"
+        "/opt/slop2ship/mcp/bin/knowledge-mcp"
       ],
       "disabled": false,
       "autoApprove": []

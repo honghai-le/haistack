@@ -13,7 +13,7 @@ import release_record  # noqa: E402
 
 class ReleaseRecordTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.dir = tempfile.mkdtemp(prefix="haistack-rel-")
+        self.dir = tempfile.mkdtemp(prefix="slop2ship-rel-")
         self.diff = os.path.join(self.dir, "cdk-diff.txt")
         with open(self.diff, "wb") as f:
             f.write(b"Stack App\nResources\n[~] AWS::Lambda::Function Fn\n")
@@ -24,7 +24,7 @@ class ReleaseRecordTest(unittest.TestCase):
     def test_record_and_key(self) -> None:
         env = {"CI_PROJECT_PATH": "acme/app", "CI_PIPELINE_ID": "555", "CI_JOB_ID": "1001",
                "GITLAB_USER_LOGIN": "lead", "CI_ENVIRONMENT_NAME": "production", "CI_COMMIT_SHA": "abc",
-               "HAISTACK_AWS_ID_TOKEN": "must-not-appear"}
+               "SLOP2SHIP_AWS_ID_TOKEN": "must-not-appear"}
         now = dt.datetime(2026, 12, 21, 10, 0, 0, tzinfo=dt.timezone.utc)
         rec = release_record.build(env, 1, self.diff, os.path.join(self.dir, "missing"), "--all", now)
         self.assertEqual(rec["result"], "failed")

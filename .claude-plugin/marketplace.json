@@ -1,13 +1,13 @@
 {
-  "name": "haistack",
+  "name": "slop2ship",
   "owner": {
-    "name": "haistack maintainers"
+    "name": "slop2ship maintainers"
   },
   "plugins": [
     {
-      "name": "haistack",
-      "source": "./plugins/haistack",
-      "description": "haistack SDLC skills. Each stage ends at a human decision."
+      "name": "slop2ship",
+      "source": "./plugins/slop2ship",
+      "description": "slop2ship SDLC skills. Each stage ends at a human decision."
     }
   ]
 }

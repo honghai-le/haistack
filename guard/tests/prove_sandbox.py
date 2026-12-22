@@ -1,4 +1,4 @@
-"""Try to break out of haistack-sandbox, with a real container engine. CI runs this; it needs Docker.
+"""Try to break out of ship-sandbox, with a real container engine. CI runs this; it needs Docker.
 
     docker pull postgres:16-alpine
     python3 guard/tests/prove_sandbox.py
@@ -15,7 +15,7 @@ import time
 GUARD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POLICY = os.path.join(os.path.dirname(GUARD), "harness", "policy", "guard-policy.json")
 IMAGE = "postgres:16-alpine"
-TOKEN = "glp" + "at-" + "haistackPROOF" + "x" * 12
+TOKEN = "glp" + "at-" + "slop2shipPROOF" + "x" * 12
 LOGIN = ":PROOF" + "@"  # in parts, so that the secret scan of this repository does not find it
 MIGRATE = "CREATE TABLE orders (id serial PRIMARY KEY, item text); INSERT INTO orders (item) VALUES ('seed')"
 
@@ -75,9 +75,9 @@ def main() -> int:
 
         def run(command: str, **settings: object) -> "subprocess.CompletedProcess[str]":
             write(".ai-policy.json", json.dumps({"classification": "internal", "sandbox": dict({"image": IMAGE}, **settings)}))
-            env = dict(os.environ, PYTHONPATH=GUARD, HAISTACK_POLICY=POLICY, HAISTACK_HOME=home, GITLAB_TOKEN=TOKEN,
+            env = dict(os.environ, PYTHONPATH=GUARD, SLOP2SHIP_POLICY=POLICY, SLOP2SHIP_HOME=home, GITLAB_TOKEN=TOKEN,
                        DATABASE_URL="postgresql://app" + LOGIN + "db.prod.example.com/app")
-            return subprocess.run([sys.executable, "-m", "haistack_guard.sandbox", "--", "sh", "-c", command], cwd=project,
+            return subprocess.run([sys.executable, "-m", "ship_guard.sandbox", "--", "sh", "-c", command], cwd=project,
                                   env=env, capture_output=True, text=True, timeout=300)
 
         def check(name: str, ok: bool, detail: str = "") -> None:
@@ -106,12 +106,12 @@ def main() -> int:
         started = time.monotonic()
         done = run("sleep 120", minutes=0.1, database=IMAGE)
         check("the time limit stops the run", done.returncode == 124 and time.monotonic() - started < 60, done.stdout + done.stderr)
-        done = run("true", image="haistack-not-here:1")
+        done = run("true", image="slop2ship-not-here:1")
         check("an image that is not here is not downloaded", done.returncode == 125, done.stdout + done.stderr)
 
-        left = engine("ps", "--all", "--quiet", "--filter", "label=haistack.until")
+        left = engine("ps", "--all", "--quiet", "--filter", "label=slop2ship.until")
         check("nothing is left behind", not left.strip(), left)
-        verify = subprocess.run([sys.executable, "-m", "haistack_guard", "audit", "verify", "--home", home],
+        verify = subprocess.run([sys.executable, "-m", "ship_guard", "audit", "verify", "--home", home],
                                 env=dict(os.environ, PYTHONPATH=GUARD), capture_output=True, text=True)
         check("the audit log is complete", verify.returncode == 0, verify.stdout + verify.stderr)
     print("\n%s" % ("PROBLEMS: " + ", ".join(problems) if problems else "all walls hold"))

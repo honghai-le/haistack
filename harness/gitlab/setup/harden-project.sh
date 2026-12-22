@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Set the GitLab project settings that haistack relies on, then check them.
+# Set the GitLab project settings that slop2ship relies on, then check them.
 #
 # A person with the Owner role runs this with their own glab login. Never give it to
 # an AI agent: the guard blocks `glab api` writes on purpose (HS-001).
@@ -41,7 +41,7 @@ done
 [ -n "$host" ] && [ -n "$project" ] || usage
 command -v glab >/dev/null || { echo "glab is not installed" >&2; exit 2; }
 command -v python3 >/dev/null || { echo "python3 is not installed" >&2; exit 2; }
-[ -f "$labels_file" ] || { echo "not found: $labels_file (run this from a haistack checkout)" >&2; exit 2; }
+[ -f "$labels_file" ] || { echo "not found: $labels_file (run this from a slop2ship checkout)" >&2; exit 2; }
 case "$approvals" in ''|*[!0-9]*) echo "--approvals must be a number" >&2; exit 2 ;; esac
 for id in "$deploy_group" "$approver_group"; do
   case "$id" in *[!0-9]*) echo "group ids must be numbers" >&2; exit 2 ;; esac
@@ -199,10 +199,10 @@ while IFS="$(printf '\t')" read -r name color who desc <&3; do label "$name" "$c
 if [ -n "$project_labels" ]; then
   problem "these labels belong to the project, so every Developer, also an AI account, can rename them: $project_labels. Promote them to group labels (Manage > Labels), or run this with --label-group."
 fi
-label "haistack::ai-assisted" "#6e49cb" "This merge request was prepared with AI assistance (HS-004)."
-label "haistack-suspected-injection" "#dd2b0e" "Text here may try to instruct AI tools (HS-203). AI tools treat it as data."
+label "ship::ai-assisted" "#6e49cb" "This merge request was prepared with AI assistance (HS-004)."
+label "ship-suspected-injection" "#dd2b0e" "Text here may try to instruct AI tools (HS-203). AI tools treat it as data."
 for rule in HS-003 HS-004 HS-005 HS-305 HS-402 HS-404 HS-604; do
-  label "haistack-override-$rule" "#c17d10" "A reviewer who is not the author accepts the blocking $rule finding. GitLab records who added it."
+  label "ship-override-$rule" "#c17d10" "A reviewer who is not the author accepts the blocking $rule finding. GitLab records who added it."
 done
 
 echo "== CI variables"

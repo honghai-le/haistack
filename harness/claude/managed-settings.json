@@ -21,7 +21,7 @@
       "Read(~/.pgpass)",
       "Read(~/.my.cnf)",
       "Read(~/.vault-token)",
-      "Read(~/.haistack/**)",
+      "Read(~/.slop2ship/**)",
       "Edit(./.gitlab-ci.yml)",
       "Edit(./.gitlab/**)",
       "Edit(./CODEOWNERS)",
@@ -36,7 +36,7 @@
       "Edit(~/.bashrc)",
       "Edit(~/.zshrc)",
       "Edit(~/.profile)",
-      "Edit(~/.haistack/**)",
+      "Edit(~/.slop2ship/**)",
       "Bash(curl *)",
       "Bash(wget *)",
       "Bash(ssh *)",
@@ -63,7 +63,7 @@
       "Bash(podman *)",
       "Bash(psql *)",
       "Bash(mysql *)",
-      "Bash(haistack-guard *)"
+      "Bash(ship-guard *)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -84,7 +84,7 @@
       "Bash(npx cdk synth *)",
       "Bash(npx cdk diff *)",
       "Bash(./scripts/verify.sh)",
-      "Bash(haistack-sandbox -- *)",
+      "Bash(ship-sandbox -- *)",
       "WebFetch(domain:docs.gitlab.com)",
       "WebFetch(domain:docs.aws.amazon.com)",
       "WebFetch(domain:code.claude.com)",
@@ -100,14 +100,14 @@
     "SessionStart": [
       {
         "hooks": [
-          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude session-start --policy /etc/haistack/guard-policy.json", "timeout": 10}
+          {"type": "command", "command": "/opt/slop2ship/venv/bin/ship-guard hook claude session-start --policy /etc/slop2ship/guard-policy.json", "timeout": 10}
         ]
       }
     ],
     "UserPromptSubmit": [
       {
         "hooks": [
-          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude prompt --policy /etc/haistack/guard-policy.json", "timeout": 10}
+          {"type": "command", "command": "/opt/slop2ship/venv/bin/ship-guard hook claude prompt --policy /etc/slop2ship/guard-policy.json", "timeout": 10}
         ]
       }
     ],
@@ -115,7 +115,7 @@
       {
         "matcher": "*",
         "hooks": [
-          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude pre --policy /etc/haistack/guard-policy.json", "timeout": 30}
+          {"type": "command", "command": "/opt/slop2ship/venv/bin/ship-guard hook claude pre --policy /etc/slop2ship/guard-policy.json", "timeout": 30}
         ]
       }
     ],
@@ -123,14 +123,14 @@
       {
         "matcher": "*",
         "hooks": [
-          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude post --policy /etc/haistack/guard-policy.json", "timeout": 30}
+          {"type": "command", "command": "/opt/slop2ship/venv/bin/ship-guard hook claude post --policy /etc/slop2ship/guard-policy.json", "timeout": 30}
         ]
       }
     ],
     "SessionEnd": [
       {
         "hooks": [
-          {"type": "command", "command": "/opt/haistack/venv/bin/haistack-guard hook claude session-end --policy /etc/haistack/guard-policy.json"}
+          {"type": "command", "command": "/opt/slop2ship/venv/bin/ship-guard hook claude session-end --policy /etc/slop2ship/guard-policy.json"}
         ]
       }
     ]
@@ -141,7 +141,7 @@
     "autoAllowBashIfSandboxed": false,
     "allowUnsandboxedCommands": false,
     "excludedCommands": [
-      "haistack-sandbox *",
+      "ship-sandbox *",
       "git push *"
     ],
     "network": {
@@ -165,7 +165,7 @@
         {"path": "~/.ssh", "mode": "deny"},
         {"path": "~/.gnupg", "mode": "deny"},
         {"path": "~/.aws", "mode": "deny"},
-        {"path": "~/.haistack", "mode": "deny"}
+        {"path": "~/.slop2ship", "mode": "deny"}
       ],
       "envVars": [
         {"name": "GITLAB_TOKEN", "mode": "deny"},
@@ -187,6 +187,6 @@
   "cleanupPeriodDays": 30,
   "env": {
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-    "HAISTACK_POLICY": "/etc/haistack/guard-policy.json"
+    "SLOP2SHIP_POLICY": "/etc/slop2ship/guard-policy.json"
   }
 }

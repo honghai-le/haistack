@@ -13,11 +13,11 @@ import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { Construct } from 'constructs';
 import { AuditStore, PREFIX, searchRetention } from './audit-store';
-import { HaistackConfig } from './config';
+import { Slop2ShipConfig } from './config';
 import { ModelAccess, operatorRoleName, responderRoleName } from './model-access';
 
 export interface AlertingProps {
-  readonly config: HaistackConfig;
+  readonly config: Slop2ShipConfig;
   readonly key: kms.Key;
   readonly audit: AuditStore;
   readonly models: ModelAccess;
@@ -40,7 +40,7 @@ interface AlarmSpec {
  * - guard events from runners and workstations: injection found, secret in output,
  *   circuit breaker tripped, many denies;
  * - CloudTrail: changes to the audit buckets, trail, guardrail, key, log groups,
- *   alarms and topics (EventBridge rules), and IAM changes to haistack policies and
+ *   alarms and topics (EventBridge rules), and IAM changes to slop2ship policies and
  *   roles, delete attempts on audit records, and changes to the responder (metric
  *   filters on the trail log group, because IAM events reach EventBridge only in
  *   us-east-1).
@@ -64,7 +64,7 @@ export class Alerting extends Construct {
 
     this.notifyTopic = new sns.Topic(this, 'NotifyTopic', {
       topicName: `${name}-notify`,
-      displayName: 'haistack alerts',
+      displayName: 'slop2ship alerts',
       masterKey: key,
       enforceSSL: true,
     });
@@ -87,7 +87,7 @@ export class Alerting extends Construct {
     const role = new iam.Role(this, 'ResponderRole', {
       roleName: responderRoleName(config),
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
-      description: 'haistack responder: alert records, notices, kill switch on (never off).',
+      description: 'slop2ship responder: alert records, notices, kill switch on (never off).',
     });
     const logGroup = new logs.LogGroup(this, 'ResponderLogs', {
       logGroupName: `/${name}/responder`,
@@ -129,7 +129,7 @@ export class Alerting extends Construct {
       memorySize: 256,
       deadLetterQueue: dlq,
       retryAttempts: 2,
-      description: 'haistack responder: records alerts and turns the kill switch on.',
+      description: 'slop2ship responder: records alerts and turns the kill switch on.',
       environment: {
         AUTO_KILL_SWITCH: String(config.bedrock.autoKillSwitch),
         AUDIT_BUCKET: audit.bucket.bucketName,
@@ -160,7 +160,7 @@ export class Alerting extends Construct {
       return rule;
     };
     const buckets = [audit.bucket.bucketName, ...(audit.trailBucket ? [audit.trailBucket.bucketName] : [])];
-    tamperRule('S3', 'Changes to the haistack audit buckets', {
+    tamperRule('S3', 'Changes to the slop2ship audit buckets', {
       eventSource: ['s3.amazonaws.com'],
       eventName: ['PutBucketPolicy', 'DeleteBucketPolicy', 'PutBucketLifecycle', 'DeleteBucketLifecycle',
         'PutBucketVersioning', 'PutObjectLockConfiguration', 'PutBucketEncryption', 'DeleteBucketEncryption',
@@ -177,7 +177,7 @@ export class Alerting extends Construct {
       eventSource: ['cloudtrail.amazonaws.com'],
       eventName: ['StopLogging', 'DeleteTrail', 'UpdateTrail', 'PutEventSelectors', 'PutInsightSelectors'],
     });
-    tamperRule('Kms', 'Changes to the haistack key', {
+    tamperRule('Kms', 'Changes to the slop2ship key', {
       eventSource: ['kms.amazonaws.com'],
       eventName: ['DisableKey', 'ScheduleKeyDeletion', 'PutKeyPolicy', 'DisableKeyRotation'],
       $or: [
@@ -187,18 +187,18 @@ export class Alerting extends Construct {
     });
     const logGroupMatch: unknown[] = [{ prefix: `/${name}/` }];
     if (config.trail.logGroupName) logGroupMatch.push(config.trail.logGroupName);
-    tamperRule('Logs', 'Changes to haistack log groups and their metric filters', {
+    tamperRule('Logs', 'Changes to slop2ship log groups and their metric filters', {
       eventSource: ['logs.amazonaws.com'],
       eventName: ['DeleteLogGroup', 'PutRetentionPolicy', 'DeleteRetentionPolicy', 'DeleteMetricFilter',
         'PutMetricFilter', 'AssociateKmsKey', 'DisassociateKmsKey', 'DeleteSubscriptionFilter'],
       requestParameters: { logGroupName: logGroupMatch },
     });
-    tamperRule('Monitoring', 'Changes to haistack alarms', {
+    tamperRule('Monitoring', 'Changes to slop2ship alarms', {
       eventSource: ['monitoring.amazonaws.com'],
       eventName: ['DeleteAlarms', 'DisableAlarmActions', 'PutMetricAlarm'],
       requestParameters: { $or: [{ alarmNames: [{ prefix: `${name}-` }] }, { alarmName: [{ prefix: `${name}-` }] }] },
     });
-    tamperRule('Sns', 'Changes to haistack topics', {
+    tamperRule('Sns', 'Changes to slop2ship topics', {
       eventSource: ['sns.amazonaws.com'],
       eventName: ['DeleteTopic', 'SetTopicAttributes', 'Unsubscribe', 'RemovePermission', 'AddPermission'],
       requestParameters: {
@@ -239,7 +239,7 @@ export class Alerting extends Construct {
     });
     specs.push({
       name: `${name}-guard-critical`,
-      description: 'The haistack guard found prompt injection or a secret in tool output, or locked a session.',
+      description: 'The slop2ship guard found prompt injection or a secret in tool output, or locked a session.',
       metric: filterMetric(audit.guardLogGroup, 'GuardCritical',
         '{ ($.event = "injection_detected") || ($.event = "secret_in_output") || ($.event = "circuit_breaker_tripped") }'),
       threshold: 1,
@@ -247,7 +247,7 @@ export class Alerting extends Construct {
     });
     specs.push({
       name: `${name}-guard-denies`,
-      description: 'Many tool calls were denied by the haistack guard in five minutes.',
+      description: 'Many tool calls were denied by the slop2ship guard in five minutes.',
       metric: filterMetric(audit.guardLogGroup, 'GuardDenies', '{ ($.event = "tool_decision") && ($.decision = "deny") }'),
       threshold: config.guard.denyThreshold,
       kill: false,
@@ -260,11 +260,11 @@ export class Alerting extends Construct {
       const notOperator = `($.userIdentity.arn != "*:assumed-role/${operatorRoleName(config)}/*")`;
       const notResponder = `($.userIdentity.arn != "*:assumed-role/${responderRoleName(config)}/*")`;
       const iamWrite = '($.eventSource = "iam.amazonaws.com") && ($.eventName != "Get*") && ($.eventName != "List*")';
-      const haistackIam = `(($.requestParameters.policyArn = "*:policy/${name}-*") || ($.requestParameters.roleName = "${name}-*"))`;
+      const slop2shipIam = `(($.requestParameters.policyArn = "*:policy/${name}-*") || ($.requestParameters.roleName = "${name}-*"))`;
       specs.push({
         name: `${name}-iam-tamper`,
-        description: 'An IAM change to a haistack policy or role, not made by a deployment or the operator role.',
-        metric: filterMetric(trail, 'IamTamper', `{ ${iamWrite} && ${haistackIam} && ${notCfn} && ${notOperator} && ${notResponder} }`),
+        description: 'An IAM change to a slop2ship policy or role, not made by a deployment or the operator role.',
+        metric: filterMetric(trail, 'IamTamper', `{ ${iamWrite} && ${slop2shipIam} && ${notCfn} && ${notOperator} && ${notResponder} }`),
         threshold: 1,
         kill: true,
       });
@@ -286,7 +286,7 @@ export class Alerting extends Construct {
       });
       specs.push({
         name: `${name}-alerting-tamper`,
-        description: 'Someone changed the haistack tamper rules or the responder function.',
+        description: 'Someone changed the slop2ship tamper rules or the responder function.',
         metric: filterMetric(trail, 'AlertingTamper',
           `{ ((($.eventSource = "events.amazonaws.com") && (($.requestParameters.name = "${name}-*") || ($.requestParameters.rule = "${name}-*")))`
           + ` || (($.eventSource = "lambda.amazonaws.com") && ($.requestParameters.functionName = "*${name}-responder*")))`
@@ -295,7 +295,7 @@ export class Alerting extends Construct {
         kill: true,
       });
     } else {
-      Annotations.of(this).addWarning('haistack: no trail log group, so IAM tamper, delete attempt and responder tamper alarms are off. '
+      Annotations.of(this).addWarning('slop2ship: no trail log group, so IAM tamper, delete attempt and responder tamper alarms are off. '
         + 'Set trail.create to true, or trail.logGroupName to your organization trail log group.');
     }
 
@@ -317,9 +317,9 @@ export class Alerting extends Construct {
 
     // The responder's own health goes straight to people.
     const health: Array<[string, string, cloudwatch.IMetric]> = [
-      [`${name}-responder-errors`, 'The haistack responder failed. Alerts may be missing records or the kill switch.',
+      [`${name}-responder-errors`, 'The slop2ship responder failed. Alerts may be missing records or the kill switch.',
         this.responder.metricErrors({ period: Duration.minutes(5), statistic: 'Sum' })],
-      [`${name}-responder-dead-letters`, 'Events the haistack responder could not handle are waiting in the dead-letter queue.',
+      [`${name}-responder-dead-letters`, 'Events the slop2ship responder could not handle are waiting in the dead-letter queue.',
         dlq.metricApproximateNumberOfMessagesVisible({ period: Duration.minutes(5), statistic: 'Maximum' })],
     ];
     for (const [alarmName, description, metric] of health) {

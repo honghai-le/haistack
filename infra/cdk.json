@@ -1,9 +1,9 @@
 {
-  "app": "node dist/bin/haistack.js",
+  "app": "node dist/bin/slop2ship.js",
   "watch": { "include": [] },
   "context": {
-    "haistack": {
-      "name": "haistack",
+    "slop2ship": {
+      "name": "slop2ship",
       "trial": false,
       "retentionDays": null,
       "deleteAfterDays": 0,
@@ -12,7 +12,7 @@
       "gitlab": {
         "url": "https://gitlab.example.com",
         "audience": "sts.amazonaws.com",
-        "auditProject": "your-group/haistack-audit",
+        "auditProject": "your-group/slop2ship-audit",
         "auditBranch": "main",
         "exportGroups": ["your-group"],
         "apps": [

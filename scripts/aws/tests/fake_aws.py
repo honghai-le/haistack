@@ -39,7 +39,7 @@ def policy(state):
 def handle(state, service, op, o):
     if (service, op) == ("sts", "get-caller-identity"):
         return {"UserId": "AROAEXAMPLE:alice", "Account": "111111111111",
-                "Arn": "arn:aws:sts::111111111111:assumed-role/haistack-operator/alice"}, 0
+                "Arn": "arn:aws:sts::111111111111:assumed-role/slop2ship-operator/alice"}, 0
     if (service, op) == ("cloudformation", "describe-stacks"):
         outputs = [{"OutputKey": k, "OutputValue": v} for k, v in state.get("outputs", {}).items()]
         return {"Stacks": [{"StackName": o["stack-name"], "Outputs": outputs}]}, 0

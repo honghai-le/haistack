@@ -1,10 +1,10 @@
 # MCP servers
 
-**You choose the tools.** haistack comes with GitLab, a code search and a knowledge base. You add your own: logs, metrics,
+**You choose the tools.** slop2ship comes with GitLab, a code search and a knowledge base. You add your own: logs, metrics,
 jobs, documents. Each one gets the same protection, whatever vendor it is from.
 
 Agents reach company systems only through approved MCP servers, and every server runs behind
-the haistack MCP proxy. The list is in `harness/claude/managed-mcp.json` (Claude Code, managed:
+the slop2ship MCP proxy. The list is in `harness/claude/managed-mcp.json` (Claude Code, managed:
 users cannot add servers) and `harness/kiro/settings/mcp.json` (Kiro). The policy for each server
 is in the `mcp` section of `harness/policy/guard-policy.json`.
 
@@ -22,7 +22,7 @@ untrusted text: a suspicious result taints the session (HS-201, HS-202).
 
 ```bash
 python3 tools/add_mcp.py logs https://mcp.example.com/logs              # a remote server
-python3 tools/add_mcp.py docs /opt/haistack/mcp/bin/docs-mcp            # an installed program
+python3 tools/add_mcp.py docs /opt/slop2ship/mcp/bin/docs-mcp            # an installed program
 python3 tools/add_mcp.py --remove code                                  # one you do not use
 ```
 
@@ -40,7 +40,7 @@ nobody has reviewed that code.
 
 ## Pins: no tool changes without review
 
-A tool's name, description and input schema are pinned by hash in `/etc/haistack/mcp-pins.json`.
+A tool's name, description and input schema are pinned by hash in `/etc/slop2ship/mcp-pins.json`.
 With `require_pins: true`, the proxy hides every tool that has no pin, and every tool whose
 definition changed since it was pinned. It checks again at **every call**, so a client that knows the name of a hidden tool cannot use it.
 A missing pins file hides all tools (fail closed).
@@ -48,7 +48,7 @@ A missing pins file hides all tools (fail closed).
 To pin a server after you review its tools:
 
 ```bash
-haistack-guard mcp-pin --server gitlab -- <command that starts the server>
+ship-guard mcp-pin --server gitlab -- <command that starts the server>
 ```
 
 The command prints the pins. Review the tool list, add the pins to the pins file in the

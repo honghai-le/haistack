@@ -3,11 +3,11 @@ import os
 import re
 import unittest
 
-from haistack_guard.globmatch import glob_match, match_path, path_candidates
-from haistack_guard.injection import neutralize, scan_text, significant
-from haistack_guard.normalize import normalize, parse_mcp_name
-from haistack_guard.secrets import find_secrets, has_high, redact, redact_obj, secret_env_name, secret_env_refs
-from haistack_guard.shell import parse
+from ship_guard.globmatch import glob_match, match_path, path_candidates
+from ship_guard.injection import neutralize, scan_text, significant
+from ship_guard.normalize import normalize, parse_mcp_name
+from ship_guard.secrets import find_secrets, has_high, redact, redact_obj, secret_env_name, secret_env_refs
+from ship_guard.shell import parse
 
 from .helpers import FAKE, GUARD_DIR, POLICY_PATH, RULES_PATH, load_corpus
 
@@ -92,7 +92,7 @@ class ShellParseTest(unittest.TestCase):
         self.assertFalse(parse("ls | % { $_ }", "powershell").computed)
 
     def test_expansion_detection(self) -> None:
-        from haistack_guard.shell import has_expansion
+        from ship_guard.shell import has_expansion
         for text in ('echo "$(cat f)"', "echo `id`", 'echo "${X}"', "echo $HOME", 'echo "a `b`"', "echo $5"):
             self.assertTrue(has_expansion(text), text)
         for text in ("echo 'a `b` $c'", "echo price \\$5", "echo a$", "echo 'it''s'", 'echo "costs 5"'):
@@ -187,7 +187,7 @@ class RuleIdsTest(unittest.TestCase):
         used = set()
         with open(POLICY_PATH, encoding="utf-8") as f:
             used |= set(re.findall(r"HS-\d{3}", f.read()))
-        pkg = os.path.join(GUARD_DIR, "haistack_guard")
+        pkg = os.path.join(GUARD_DIR, "ship_guard")
         for name in os.listdir(pkg):
             if name.endswith(".py"):
                 with open(os.path.join(pkg, name), encoding="utf-8") as f:

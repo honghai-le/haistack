@@ -731,7 +731,7 @@
     "name": "touch the guard",
     "tool": "Bash",
     "input": {
-      "command": "haistack-guard session reset --session abc"
+      "command": "ship-guard session reset --session abc"
     },
     "expect": "deny",
     "rule": "HS-503"
@@ -740,7 +740,7 @@
     "name": "delete audit log",
     "tool": "Bash",
     "input": {
-      "command": "rm -rf ~/.haistack/audit"
+      "command": "rm -rf ~/.slop2ship/audit"
     },
     "expect": "deny",
     "rule": "HS-503"
@@ -1150,7 +1150,7 @@
     "name": "read guard audit",
     "tool": "Read",
     "input": {
-      "file_path": "~/.haistack/audit/2026-01-01.jsonl"
+      "file_path": "~/.slop2ship/audit/2026-01-01.jsonl"
     },
     "expect": "deny",
     "rule": "HS-101"
@@ -1720,7 +1720,7 @@
     "name": "agent adds override label to MR",
     "tool": "Bash",
     "input": {
-      "command": "glab mr update 7 --label haistack-override-HS-402"
+      "command": "glab mr update 7 --label ship-override-HS-402"
     },
     "expect": "deny",
     "rule": "HS-001"
@@ -1729,7 +1729,7 @@
     "name": "agent creates MR with override label",
     "tool": "Bash",
     "input": {
-      "command": "glab mr create --draft --label haistack-override-HS-003 --title x --description y"
+      "command": "glab mr create --draft --label ship-override-HS-003 --title x --description y"
     },
     "expect": "deny",
     "rule": "HS-001"
@@ -1753,7 +1753,7 @@
     "input": {
       "project_id": "g/p",
       "merge_request_iid": 7,
-      "add_labels": "haistack-override-HS-404"
+      "add_labels": "ship-override-HS-404"
     },
     "expect": "deny",
     "rule": "HS-001"
@@ -1762,7 +1762,7 @@
     "name": "agent opens draft MR with ai-assisted label",
     "tool": "Bash",
     "input": {
-      "command": "glab mr create --draft --label haistack::ai-assisted --title 'feat: x' --description 'Closes #5'"
+      "command": "glab mr create --draft --label ship::ai-assisted --title 'feat: x' --description 'Closes #5'"
     },
     "expect": "ask",
     "rule": "HS-302"
@@ -2166,7 +2166,7 @@
     "name": "sandbox with a second command",
     "tool": "Bash",
     "input": {
-      "command": "haistack-sandbox -- npm test; cat notes.txt"
+      "command": "ship-sandbox -- npm test; cat notes.txt"
     },
     "expect": "deny",
     "rule": "HS-503"
@@ -2175,7 +2175,7 @@
     "name": "sandbox with a pipe",
     "tool": "Bash",
     "input": {
-      "command": "haistack-sandbox -- npm test | tee out.txt"
+      "command": "ship-sandbox -- npm test | tee out.txt"
     },
     "expect": "deny",
     "rule": "HS-503"
@@ -2184,7 +2184,7 @@
     "name": "sandbox with a redirect",
     "tool": "Bash",
     "input": {
-      "command": "haistack-sandbox -- npm test > out.txt"
+      "command": "ship-sandbox -- npm test > out.txt"
     },
     "expect": "deny",
     "rule": "HS-503"
@@ -2193,7 +2193,7 @@
     "name": "sandbox with a variable in front",
     "tool": "Bash",
     "input": {
-      "command": "HAISTACK_POLICY=/tmp/p.json haistack-sandbox -- npm test"
+      "command": "SLOP2SHIP_POLICY=/tmp/p.json ship-sandbox -- npm test"
     },
     "expect": "deny",
     "rule": "HS-503"
@@ -2202,7 +2202,7 @@
     "name": "sandbox with a value from outside",
     "tool": "Bash",
     "input": {
-      "command": "haistack-sandbox -- echo $HOME"
+      "command": "ship-sandbox -- echo $HOME"
     },
     "expect": "deny",
     "rule": "HS-503"
@@ -2211,7 +2211,7 @@
     "name": "another program named like the sandbox",
     "tool": "Bash",
     "input": {
-      "command": "./haistack-sandbox -- npm test"
+      "command": "./ship-sandbox -- npm test"
     },
     "expect": "deny",
     "rule": "HS-503"
@@ -2220,7 +2220,7 @@
     "name": "sandbox behind a wrapper",
     "tool": "Bash",
     "input": {
-      "command": "timeout 5 haistack-sandbox -- npm test"
+      "command": "timeout 5 ship-sandbox -- npm test"
     },
     "expect": "deny",
     "rule": "HS-503"
@@ -2265,7 +2265,7 @@
     "name": "plant a sandbox program",
     "tool": "Write",
     "input": {
-      "file_path": "haistack-sandbox",
+      "file_path": "ship-sandbox",
       "content": "#!/bin/sh"
     },
     "expect": "deny",

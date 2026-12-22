@@ -5,7 +5,7 @@ import * as kms from 'aws-cdk-lib/aws-kms';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
-import { HaistackConfig } from './config';
+import { Slop2ShipConfig } from './config';
 
 /** Where each kind of record goes in the audit bucket. */
 export const PREFIX = {
@@ -22,17 +22,17 @@ export function logRetention(days: number): logs.RetentionDays {
 }
 
 /** For log groups that only feed alarms and search: up to a year, never longer than the records. */
-export function searchRetention(config: HaistackConfig): logs.RetentionDays {
+export function searchRetention(config: Slop2ShipConfig): logs.RetentionDays {
   return logRetention(Math.min(config.retentionDays, 365));
 }
 
 export interface AuditStoreProps {
-  readonly config: HaistackConfig;
+  readonly config: Slop2ShipConfig;
   readonly key: kms.Key;
 }
 
 /**
- * Storage for everything haistack records, for as long as `retentionDays` says.
+ * Storage for everything slop2ship records, for as long as `retentionDays` says.
  *
  * - The audit bucket keeps guard logs, release records, GitLab decision exports and
  *   alert records. S3 Object Lock in compliance mode means nobody, root included,
@@ -118,7 +118,7 @@ export class AuditStore extends Construct {
           ArnLike: { 'aws:SourceArn': `arn:${stack.partition}:bedrock:${stack.region}:${stack.account}:*` },
         },
       }),
-      description: 'Bedrock writes model invocation logs to the haistack log group.',
+      description: 'Bedrock writes model invocation logs to the slop2ship log group.',
     });
     this.bedrockLogGroup.grantWrite(this.bedrockLoggingRole);
 
@@ -127,7 +127,7 @@ export class AuditStore extends Construct {
     // in another user's name.
     this.guardWriterPolicy = new iam.ManagedPolicy(this, 'GuardWriterPolicy', {
       managedPolicyName: `${config.name}-guard-writer`,
-      description: 'Ship haistack guard audit logs: own S3 prefix and the guard log group only.',
+      description: 'Ship slop2ship guard audit logs: own S3 prefix and the guard log group only.',
       statements: [
         new iam.PolicyStatement({
           sid: 'ShipGuardAuditFiles',
@@ -148,7 +148,7 @@ export class AuditStore extends Construct {
     });
   }
 
-  private lockedBucket(id: string, config: HaistackConfig, key: kms.Key): s3.Bucket {
+  private lockedBucket(id: string, config: Slop2ShipConfig, key: kms.Key): s3.Bucket {
     const days = Duration.days(config.retentionDays);
     // S3 refuses a move to cheaper storage on or after the day the record is deleted.
     const archive = [

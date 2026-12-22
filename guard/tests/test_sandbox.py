@@ -1,4 +1,4 @@
-"""haistack-sandbox with a fake container engine. tests/prove_sandbox.py does it with a real one, in CI."""
+"""ship-sandbox with a fake container engine. tests/prove_sandbox.py does it with a real one, in CI."""
 import io
 import json
 import os
@@ -9,8 +9,8 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from haistack_guard import sandbox
-from haistack_guard.audit import AuditLog
+from ship_guard import sandbox
+from ship_guard.audit import AuditLog
 
 from .helpers import FAKE, Sandbox
 
@@ -66,7 +66,7 @@ class SandboxTest(unittest.TestCase):
             self.assertIn(part, args)
         self.assertNotIn("--privileged", args)
         self.assertNotIn("docker.sock", args)
-        self.assertEqual([run["args"][i + 1] for i, a in enumerate(run["args"]) if a == "--env"], ["HOME=/tmp", "HAISTACK_SANDBOX=1"])
+        self.assertEqual([run["args"][i + 1] for i, a in enumerate(run["args"]) if a == "--env"], ["HOME=/tmp", "SLOP2SHIP_SANDBOX=1"])
         self.assertNotIn("GITLAB_TOKEN", run["env"])
         self.assertNotIn("DOCKER_HOST", run["env"])
 
@@ -166,11 +166,11 @@ class SandboxTest(unittest.TestCase):
 
     def test_containers_of_a_killed_run_are_removed(self) -> None:
         with open(os.path.join(self.box.base, "leftovers"), "w", encoding="utf-8") as f:
-            f.write("haistack-old-app %d\nhaistack-new-app %d\n" % (time.time() - 5, time.time() + 500))
+            f.write("slop2ship-old-app %d\nslop2ship-new-app %d\n" % (time.time() - 5, time.time() + 500))
         sandbox.run_command(self.ctx(), ["ls"])
         removed = [c["args"][3:] for c in self.calls("rm")]
-        self.assertIn(["haistack-old-app"], removed)
-        self.assertNotIn(["haistack-new-app"], removed)
+        self.assertIn(["slop2ship-old-app"], removed)
+        self.assertNotIn(["slop2ship-new-app"], removed)
 
     def test_command_line(self) -> None:
         for args in ([], ["npm", "test"], ["--"]):

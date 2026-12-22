@@ -1,8 +1,8 @@
-# haistack AWS infrastructure (CDK)
+# slop2ship AWS infrastructure (CDK)
 
-**This is an add-on.** haistack works without AWS ([what you get with and without it](../README.md#with-and-without-the-aws-add-on)).
+**This is an add-on.** slop2ship works without AWS ([what you get with and without it](../README.md#with-and-without-the-aws-add-on)).
 
-One CDK stack, `Haistack`, with:
+One CDK stack, `Slop2Ship`, with:
 
 | Part | File | What |
 | --- | --- | --- |
@@ -10,19 +10,19 @@ One CDK stack, `Haistack`, with:
 | Model access | `lib/model-access.ts` | Bedrock guardrail (prompt attacks, credentials); invoke policy that allows model calls only with the guardrail; kill-switch policy; operator role |
 | Alerting | `lib/alerting.ts`, `lambda/responder/` | Topics, tamper rules, metric filters, alarms, the responder Lambda |
 | GitLab OIDC | `lib/gitlab-oidc.ts` | OIDC provider; per application a read-only plan role (`cdk diff`, any branch) and a deploy role (protected branch only); the decision-export role |
-| Configuration | `lib/config.ts`, `cdk.json` | The `haistack` context, validated with clear errors |
+| Configuration | `lib/config.ts`, `cdk.json` | The `slop2ship` context, validated with clear errors |
 
 See `docs/audit.md`, `docs/alerting.md` and `docs/adr/` for the reasons.
 
 ## Configure
 
-Edit the `haistack` object in `cdk.json`. **You must choose `retentionDays`**: `cdk synth` fails until you do.
+Edit the `slop2ship` object in `cdk.json`. **You must choose `retentionDays`**: `cdk synth` fails until you do.
 Ask the people who know your laws, contracts and budget (see [docs/audit.md](../docs/audit.md#how-long-to-keep-records)).
 
 
 | Field | Default | Notes |
 | --- | --- | --- |
-| `name` | `haistack` | Prefix for every resource name |
+| `name` | `slop2ship` | Prefix for every resource name |
 | `retentionDays` | none, you choose | Nobody can delete a record before this many days |
 | `trial` | `false` | `true` only for a test account: records can still be removed by people with the right permission (governance mode) |
 | `deleteAfterDays` | `0` | Delete records after this many days, at least `retentionDays`. `0`: never delete them automatically |

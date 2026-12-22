@@ -37,7 +37,7 @@ Where these stages come from, and what we took from Microsoft, Meta, Anthropic a
 | **7 Release** | List the migrations, draft release notes, checks and rollback. With AWS CDK: build the plan and its `cdk diff` | Migrations run before the code, each in its own job. With AWS CDK, the job deploys exactly the plan that was reviewed (checksums) | The real database login and the deploy keys exist only in the approved job. With AWS: a short-lived role, no stored keys | **G5** Release approver approves the migrations and the deployment |
 | **Learn** | Write a failure record, suggest a cause and a change with evidence | AI cannot change the harness (HS-003). Each change says how to measure it | Alarms and the kill switch stop AI. Only a person turns it on again | **G6** Harness owners decide |
 
-Each stage has one skill in Claude Code (`plugins/haistack`) and one steering file in Kiro (`harness/kiro/steering`)
+Each stage has one skill in Claude Code (`plugins/slop2ship`) and one steering file in Kiro (`harness/kiro/steering`)
 with the same text. A person starts each one. Skills are advice. The guardrails in the table work without them.
 
 ## A graph, not a chain
@@ -59,11 +59,11 @@ Develop still waits for the design. Code for a design that nobody approved is of
 it, with the labels `task::test-cases` and `task::acceptance-checks`. The `qa` skill writes them, in another session than the
 code, so the AI does not test its own mistakes. They are for features; bugs, chores and spikes do not need them.
 
-**When the spec changes.** What was written for the old spec can be wrong. haistack compares two times that GitLab recorded: the
+**When the spec changes.** What was written for the old spec can be wrong. slop2ship compares two times that GitLab recorded: the
 last approval of the spec, and when the test cases were finished. If the approval is newer, the `flow` job sets them to `status::todo`
 again, and CI warns in the merge request (HS-402). A new design does not make them old, because they do not depend on it.
 
-**What haistack cannot see:** a spec that somebody edits after the approval without moving the card back, and whether it was really
+**What slop2ship cannot see:** a spec that somebody edits after the approval without moving the card back, and whether it was really
 another session that wrote the test cases. Missing or old test cases give a warning, not a block: the code owners decide.
 No tool checks the acceptance checks. The release packet shows them to the person who approves the release.
 
@@ -95,7 +95,7 @@ take which path is your choice, in [`rulebook/labels.json`](../rulebook/labels.j
 | G2 | Approve the spec (full path) | Tech lead | `status::approved` in `phase::analyze` |
 | G3 | Approve the design (full path) | Architect or tech lead, not the author of the merge request | `status::approved` in `phase::design` |
 | G4 | Merge | Code owners, not the author | Protected branch, code owner approval, approval policy |
-| G5 | Run migrations and deploy | Release approvers | Protected environment with approval rules; manual jobs `haistack-migrate-…` and deploy |
+| G5 | Run migrations and deploy | Release approvers | Protected environment with approval rules; manual jobs `slop2ship-migrate-…` and deploy |
 | G6 | Change rules, CI or policies | Harness owners | CODEOWNERS on the harness repository; HS-003 |
 
 For G1 to G3, the guard and the MCP proxy block agents from the label, and `check_mr.py` reads the issue's label
@@ -129,7 +129,7 @@ the checklist; people question it.
   or sign-in.
 - **The design changes later:** a person moves the card back to `phase::design`. The old approval no longer counts, so
   the new design gets its own review.
-- **Emergency:** a reviewer who is not the author of the merge request can add `haistack-override-HS-005` to it. The name
+- **Emergency:** a reviewer who is not the author of the merge request can add `ship-override-HS-005` to it. The name
   is recorded, and the design review follows after the incident.
 
 ## Where each tool fits
@@ -139,7 +139,7 @@ the checklist; people question it.
 - **Your own tools** (logs, metrics, jobs, documents) connect through MCP, read-only at first: [mcp.md](mcp.md).
 - **Kiro** (optional) can do intake, analysis and design: specs with requirements, design and tasks.
 - **GitLab Duo** (optional) reviews merge requests against the rulebook after the automatic checks.
-- **AWS CDK** (optional) describes infrastructure on AWS, including haistack's own add-on. Changes reach AWS only through a pipeline
+- **AWS CDK** (optional) describes infrastructure on AWS, including slop2ship's own add-on. Changes reach AWS only through a pipeline
   that a person approves.
 
 ## What "done" means
@@ -155,7 +155,7 @@ We used three articles by Anthropic as a reference:
 [How Anthropic secures its AI-native SDLC](https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle) and
 [Where and how to start](https://claude.com/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start).
 
-| Anthropic's stage | haistack |
+| Anthropic's stage | slop2ship |
 | --- | --- |
 | Plan | Intake, Analyze |
 | Design | Design |

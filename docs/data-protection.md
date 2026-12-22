@@ -7,7 +7,7 @@ the places the company approved.
 
 | Data | Where it may go | How |
 | --- | --- | --- |
-| Source code and issues | The model, and nothing else. By default through your company's Claude account; with the AWS add-on through Amazon Bedrock in your AWS account and region | Claude Code refuses other accounts and providers (`forceLoginOrgUUID`, `allowedProviders`). With the add-on, IAM allows model calls only with the haistack guardrail. |
+| Source code and issues | The model, and nothing else. By default through your company's Claude account; with the AWS add-on through Amazon Bedrock in your AWS account and region | Claude Code refuses other accounts and providers (`forceLoginOrgUUID`, `allowedProviders`). With the add-on, IAM allows model calls only with the slop2ship guardrail. |
 | Secrets (keys, tokens, passwords, `.env`) | Nowhere | The guard blocks reads of secret files and environment dumps; it redacts secrets in tool output; the MCP proxy redacts results. Code runs where the keys are not ([containment.md](containment.md)). With the add-on, the Bedrock guardrail masks or blocks credentials. |
 | Customer and production data | Nowhere, except scoped read-only observability queries | Production MCP access is read-only, and `env:prod` queries need a person's confirmation (HS-303). Tests use made-up data (HS-104) in a database that lives for one run (HS-306). |
 | Company documents you import | Your knowledge repository | Only `public` and `internal`. Secrets are refused, e-mail addresses taken out, and tables are described without their rows ([knowledge.md](knowledge.md#import-what-you-already-have)). |
@@ -33,10 +33,10 @@ A missing or broken `.ai-policy.json` is treated as `restricted`: fail closed.
 ## Logging prompt text (AWS add-on): a decision for people
 
 Logging prompt and response text helps you investigate a jailbreak or a leak. It also means a
-copy of the code the agents read sits in CloudWatch Logs for as long as you keep records. haistack makes no
+copy of the code the agents read sits in CloudWatch Logs for as long as you keep records. slop2ship makes no
 default: the data owner and security choose `--text yes` or `--text no`. With `no`, you still
 keep who called which model, when, and the token counts. Either way, the log group is
-encrypted with the haistack key, and you should allow only the security team to read it.
+encrypted with the slop2ship key, and you should allow only the security team to read it.
 
 ## Records nobody can delete early, so no secrets in them
 

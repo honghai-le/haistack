@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turn on Bedrock model invocation logging into the haistack log group.
+# Turn on Bedrock model invocation logging into the slop2ship log group.
 #
 #   enable-bedrock-logging.sh --text yes|no [--replace] [--stack NAME]
 #
@@ -22,7 +22,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --text) TEXT="${2:-}"; shift 2 ;;
     --replace) REPLACE=1; shift ;;
-    --stack) HAISTACK_STACK="${2:-}"; shift 2 ;;
+    --stack) SLOP2SHIP_STACK="${2:-}"; shift 2 ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
@@ -36,7 +36,7 @@ command -v aws >/dev/null || die "the AWS CLI is not installed"
 
 LOG_GROUP=$(stack_output BedrockLogGroupName)
 ROLE_ARN=$(stack_output BedrockLoggingRoleArn)
-[ -n "$LOG_GROUP" ] && [ -n "$ROLE_ARN" ] || die "cannot read the stack outputs of $HAISTACK_STACK"
+[ -n "$LOG_GROUP" ] && [ -n "$ROLE_ARN" ] || die "cannot read the stack outputs of $SLOP2SHIP_STACK"
 
 CURRENT=$(aws bedrock get-model-invocation-logging-configuration --output json \
   | json "(d.get('loggingConfig') or {}).get('cloudWatchConfig', {}).get('logGroupName')")
