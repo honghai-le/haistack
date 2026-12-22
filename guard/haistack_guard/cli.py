@@ -137,7 +137,7 @@ def cmd_session(args: argparse.Namespace) -> int:
         print(json.dumps(state.load(), indent=2, sort_keys=True))
         return 0
     state.reset()
-    print("session %s reset. Record why in the incident or ticket." % args.session)
+    print("session %s reset. Record why in the incident issue." % args.session)
     return 0
 
 
@@ -149,7 +149,7 @@ def cmd_mcp_proxy(args: argparse.Namespace) -> int:
         return 2
     ctx = _ctx(args, "mcp-proxy", "mcp-proxy-" + args.server)
     pins_path = args.pins or os.path.join(os.path.dirname(ctx.policy_path), "mcp-pins.json")
-    proxy = Proxy(ctx, args.server, load_pins(pins_path), ask_as=args.ask_as)
+    proxy = Proxy(ctx, args.server, load_pins(pins_path), ask_as=args.ask_as, code_mode=args.code_mode)
     return proxy.run(command, sys.stdin.buffer, sys.stdout.buffer)
 
 
@@ -212,6 +212,8 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--pins", help="pins file (default: mcp-pins.json next to the policy)")
     m.add_argument("--ask-as", default="deny", choices=["allow", "deny"],
                    help="what to do with ask decisions; pass allow only when a PreToolUse hook already asked a human")
+    m.add_argument("--code-mode", action="store_true",
+                   help="the client is a script: only tools that read, a server with a read-only key, and limits")
     m.add_argument("command", nargs=argparse.REMAINDER)
     m.set_defaults(fn=cmd_mcp_proxy)
 

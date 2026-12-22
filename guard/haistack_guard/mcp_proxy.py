@@ -7,8 +7,9 @@ What it does:
   whose definition changed since it was pinned (a "rug pull"), and tools
   whose description contains injection text.
 * ``tools/call``: blocks calls the policy denies, before they reach the
-  server. Redacts secrets in results and adds a warning when a result
-  contains injection text.
+  server, and calls to a tool that did not pass the checks above, also when
+  the client names it without listing it. Redacts secrets in results and adds
+  a warning when a result contains injection text.
 * Server-initiated ``sampling/createMessage`` is refused: a server must not
   make the model write text.
 * JSON-RPC batches are refused.
@@ -17,6 +18,12 @@ What it does:
 no way to ask a human. Pass ``--ask-as allow`` only when the client's own
 PreToolUse hook already asked the user, as with Claude Code and the haistack
 managed hooks.
+
+``--code-mode`` is for a script that calls tools by itself, where nobody sees
+the single calls. Then only tools that read are open, "ask" is always blocked,
+the number of calls and the time are limited (``code_mode`` in the policy), and
+the server needs ``"read_only_key": true``: a person checked that its key
+cannot write.
 """
 from __future__ import annotations
 
@@ -26,12 +33,13 @@ import os
 import subprocess
 import sys
 import threading
-from typing import Any, Dict, IO, List, Optional
+import time
+from typing import Any, Dict, IO, List, Optional, Set
 
 from .audit import AuditLog, canonical
-from .config import Context
+from .config import Context, kill_switch_reason
 from .injection import scan_text, significant
-from .policy import Evaluator
+from .policy import Decision, Evaluator
 from .normalize import Call
 from .secrets import collect_strings, redact_obj
 
@@ -54,14 +62,18 @@ def load_pins(path: Optional[str]) -> Optional[Dict[str, Dict[str, str]]]:
 
 class Proxy:
     def __init__(self, ctx: Context, server: str, pins: Optional[Dict[str, Dict[str, str]]],
-                 ask_as: str = "deny") -> None:
+                 ask_as: str = "deny", code_mode: bool = False) -> None:
         self.ctx = ctx
         self.server = server
         self.evaluator = Evaluator(ctx)
         self.audit = AuditLog(ctx.home)
         self.pins = (pins or {}).get(server) if pins is not None else None
         self.require_pins = bool(ctx.policy["mcp"].get("require_pins", True))
-        self.ask_as = ask_as
+        self.ask_as = "deny" if code_mode else ask_as
+        self.code_mode = code_mode
+        self.calls = 0
+        self.started = time.monotonic()
+        self.listed: Set[str] = set()  # the tools that passed filter_tools on this connection
         self.pending: Dict[Any, str] = {}
         self.lock = threading.Lock()
 
@@ -89,6 +101,10 @@ class Proxy:
                     mcp_server=self.server, mcp_tool=tool)
         decision = self.evaluator.evaluate(call)
         blocked = decision.decision == "deny" or (decision.decision == "ask" and self.ask_as == "deny")
+        if not blocked:
+            closed = self._closed(tool)
+            if closed:
+                blocked, decision = True, closed
         self._log("mcp_call", decision.severity if blocked else "info", tool=tool, decision=decision.decision,
                   rule_id=decision.rule_id or None, reason=decision.reason or None)
         if not blocked:
@@ -98,6 +114,30 @@ class Proxy:
         return {"jsonrpc": "2.0", "id": msg.get("id"), "result": {
             "isError": True,
             "content": [{"type": "text", "text": "[haistack %s] %s" % (decision.rule_id, decision.reason)}]}}
+
+    def _closed(self, tool: str) -> Optional[Decision]:
+        """Why a call that the policy allows must still not reach the server."""
+        kill = kill_switch_reason(self.ctx)
+        if kill:
+            return Decision("deny", "HS-000", "The haistack kill switch is on (%s). Stop and tell the user." % kill, "high")
+        with self.lock:
+            listed = tool in self.listed
+        if not listed:
+            return Decision("deny", "HS-301", "The tool %s is not in the reviewed list of this server, or the list "
+                                              "changed. List the tools again." % tool, "medium")
+        if not self.code_mode:
+            return None
+        limits = self.ctx.policy.get("code_mode") or {}
+        seconds, calls = limits.get("max_seconds", 0), limits.get("max_calls", 0)
+        self.calls += 1
+        why = ""
+        if not self.ctx.policy["mcp"]["servers"][self.server].get("read_only_key"):
+            why = "A script may not use the server %s: nobody confirmed that its key can only read." % self.server
+        elif time.monotonic() - self.started > seconds:
+            why = "The time limit for a script is over (%s seconds)." % seconds
+        elif self.calls > calls:
+            why = "The script used all its calls (%s)." % calls
+        return Decision("deny", "HS-302", why, "medium") if why else None
 
     # ----- server -> client ----------------------------------------------------------------------------
     def from_server(self, msg: Any) -> Dict[str, Any]:
@@ -112,11 +152,18 @@ class Proxy:
                     "code": -32601, "message": "sampling is disabled by the haistack proxy"}}}
             return {"to_client": msg, "to_server": None}
         if "id" not in msg:
+            if msg.get("method") == "notifications/tools/list_changed":
+                with self.lock:
+                    self.listed.clear()
             return {"to_client": msg, "to_server": None}
         with self.lock:
             method = self.pending.pop(msg.get("id"), None)
         if method == "tools/list" and isinstance(msg.get("result"), dict):
-            msg["result"]["tools"] = self.filter_tools(msg["result"].get("tools") or [])
+            offered = msg["result"].get("tools") or []
+            kept = msg["result"]["tools"] = self.filter_tools(offered)
+            with self.lock:
+                self.listed -= {str(t.get("name", "")) for t in offered if isinstance(t, dict)}
+                self.listed |= {t["name"] for t in kept}
         elif method == "tools/call" and isinstance(msg.get("result"), dict):
             msg["result"] = self.clean_result(msg["result"])
         return {"to_client": msg, "to_server": None}

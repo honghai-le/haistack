@@ -49,7 +49,7 @@ ENFORCERS = {
     "guard": "haistack-guard hook (Claude Code, Kiro)",
     "mcp-proxy": "haistack-guard MCP proxy",
     "managed-settings": "Claude Code managed settings",
-    "sandbox": "Claude Code OS sandbox",
+    "sandbox": "Claude Code OS sandbox and haistack-sandbox",
     "kiro-org": "Kiro organization settings",
     "gitlab": "GitLab protected branches, approvals and environments",
     "ci": "GitLab CI verify component",

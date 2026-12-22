@@ -61,6 +61,8 @@ class Sandbox:
         self.project = os.path.join(base, project_name)
         self.home = os.path.join(base, "guard-home")
         os.makedirs(os.path.join(self.project, ".git"))
+        with open(os.path.join(self.project, ".git", "config"), "w", encoding="utf-8") as f:
+            f.write('[remote "origin"]\n\turl = https://gitlab.example.com/shop/app.git\n')
         os.makedirs(self.home)
         if repo_policy is not None:
             with open(os.path.join(self.project, ".ai-policy.json"), "w", encoding="utf-8") as f:

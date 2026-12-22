@@ -654,5 +654,107 @@
   "input": {
    "labels": "status::approved"
   }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "haistack-sandbox -- ./scripts/verify.sh"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "haistack-sandbox -- psql -c 'select count(*) from orders'"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "haistack-sandbox -- sh -c 'npm run migrate && npm test'"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "haistack-sandbox -- ./scripts/migrate.sh"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "bash scripts/build.sh"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "git add scripts/migrate.sh"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "haistack-sandbox -- cat .gitlab-ci.yml"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "alembic revision -m 'add email'"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "prisma migrate diff --exit-code"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "prisma generate"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "knex migrate:make add_email"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "dbmate new add_email"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "python scripts/report.py update"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "dotnet clean"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "docker logs web"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "grep -rn haistack-sandbox docs"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "sqlite3 build/test.db '.tables'"
+  }
  }
 ]

@@ -114,10 +114,14 @@ _SECRET_WORDS = {"SECRET", "SECRETS", "TOKEN", "TOKENS", "PASSWORD", "PASSWD", "
                  "CREDENTIALS", "APIKEY", "PRIVATEKEY", "PAT"}
 _SECRET_PAIRS = {("API", "KEY"), ("ACCESS", "KEY"), ("PRIVATE", "KEY"), ("SECRET", "KEY"), ("CLIENT", "SECRET"),
                  ("SESSION", "TOKEN"), ("AUTH", "TOKEN"), ("SIGNING", "KEY"), ("ENCRYPTION", "KEY")}
+# These hold a login inside an address, or a password under a short name.
+_SECRET_NAMES = {"DATABASE_URL", "DB_URL", "PGPASSWORD", "MYSQL_PWD", "MONGODB_URI", "MONGO_URL", "REDIS_URL"}
 
 
 def secret_env_name(name: str) -> bool:
     """True for names like GITLAB_TOKEN, AWS_SECRET_ACCESS_KEY or DB_PASSWORD. Not for PATH or TOKENIZERS_X."""
+    if name.upper() in _SECRET_NAMES:
+        return True
     parts = [p for p in name.upper().split("_") if p]
     if any(p in _SECRET_WORDS for p in parts):
         return True

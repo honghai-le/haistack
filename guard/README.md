@@ -5,9 +5,10 @@
 - a **Claude Code hook** (PreToolUse, PostToolUse, UserPromptSubmit, SessionStart, SessionEnd),
 - a **Kiro hook** (PreToolUse, PostToolUse, SessionStart, SessionEnd),
 - an **MCP proxy** that wraps each MCP server,
+- a **sandbox** (`haistack-sandbox`) that runs code in a throwaway container,
 - a **scanner** for secrets and prompt injection in CI.
 
-It uses only the Python standard library and runs on Python 3.9 or newer. It has no network access and no model calls. The same input always gives the same decision.
+It uses only the Python standard library and runs on Python 3.9 or newer. It makes no network and no model calls. The same input always gives the same decision.
 
 > The model is not a security boundary. The guard assumes that the agent can be jailbroken or tricked by text it reads. It limits what a tricked agent can do. It does not try to make the agent "behave".
 
@@ -18,15 +19,16 @@ For every tool call, the guard returns `allow`, `ask` (a human confirms in the t
 | Area | Examples of `deny` | Examples of `ask` |
 |---|---|---|
 | Secrets (HS-101) | `cat .env`, `Read ~/.aws/credentials`, `printenv`, `aws secretsmanager get-secret-value`, a write that contains a key | a write that contains a password-like value |
-| Network (HS-105) | `curl`, `wget`, `ssh`, `Invoke-WebRequest`, WebFetch to a domain not on the allowlist | inline code that opens sockets, `git remote add`, `docker run` |
+| Network (HS-105) | `curl`, `wget`, `ssh`, `docker run`, `Invoke-WebRequest`, WebFetch to a domain not on the allowlist | inline code that opens sockets, `git remote add` |
 | Human decisions (HS-001) | `git push origin main`, `glab mr merge`, `glab mr approve`, `gh pr merge`, GitLab quick actions such as `/merge` or `/approve` in comments and descriptions, setting a board label that only people may set (`status::approved`, `status::done`, a phase after intake) or `haistack-override-*`, creating, renaming or deleting labels, GitLab text the guard cannot read (`$(...)`, variables, backticks inside double quotes, `--fill`) | `git push origin <feature branch>`, a draft MR, a comment |
 | Harness files (HS-003) | writes to `.gitlab-ci.yml`, `.gitlab/**`, `CODEOWNERS`, `.claude/**`, `.kiro/**`, `.mcp.json`, git hooks, shell rc files | writes to `AGENTS.md`, `CLAUDE.md` |
 | MCP (HS-301, HS-302) | unknown MCP servers, merge/approve/delete/settings tools, a non-draft MR | comments, branches, draft MRs |
 | Infrastructure (HS-304) | `cdk deploy`, `cdk destroy`, `terraform apply`, AWS write APIs, `kubectl delete` | production AWS profiles, MCP calls that name production, on servers you add (HS-303) |
-| Bypass (HS-503) | `--no-verify`, `git -c core.hooksPath=…`, encoded PowerShell, `base64 -d \| sh`, touching the guard | `eval` |
+| Databases (HS-306) | `psql`, `mysql`, `alembic upgrade`, `prisma migrate deploy`, outside `haistack-sandbox` | scripts with names such as `migrate` or `seed` |
+| Bypass (HS-503) | `git push` with a Git hook in the project, to a target that is not a set-up remote, or with options that start another program; another command on the same line as `haistack-sandbox`; `--no-verify`, `git -c core.hooksPath=…`, encoded PowerShell, `base64 -d \| sh`, touching the guard | `eval` |
 | Destruction (HS-406) | `git push --force`, branch delete pushes | `rm -rf` on wide targets, `git reset --hard`, `git clean -f` |
 
-The full rules are in [`harness/policy/guard-policy.json`](../harness/policy/guard-policy.json). The tests hold 202 attack or gated calls, 106 normal calls, and 31 texts for the injection scanner; see [`tests/corpus`](tests/corpus).
+The full rules are in [`harness/policy/guard-policy.json`](../harness/policy/guard-policy.json). The tests hold more than 240 attack or gated calls and 120 normal calls, and texts for the injection scanner; see [`tests/corpus`](tests/corpus).
 
 ### Taint
 
@@ -53,7 +55,19 @@ Every decision is written to `<home>/audit/YYYY-MM-DD.jsonl`. Each record holds 
 haistack-guard audit verify
 ```
 
-Records hold hashes and short redacted previews, not full prompts (`audit.store_prompt_text` is `false`). The files are shipped to an S3 bucket with Object Lock in compliance mode, for the retention you choose; see [`scripts/aws/ship-audit.sh`](../scripts/aws/ship-audit.sh) and [docs/audit.md](../docs/audit.md).
+Records hold hashes and short redacted previews, not full prompts (`audit.store_prompt_text` is `false`). With the AWS add-on the files are shipped to an S3 bucket with Object Lock in compliance mode, for the retention you choose; see [`scripts/aws/ship-audit.sh`](../scripts/aws/ship-audit.sh) and [docs/audit.md](../docs/audit.md).
+
+## Sandbox
+
+```sh
+haistack-sandbox -- ./scripts/verify.sh
+```
+
+It runs one command in a new container: no network, no keys, a copy of the project, and limits for time, memory, processes and output. When the
+project's `.ai-policy.json` asks for it, a new PostgreSQL with seed data starts next to it, and the command gets a user that cannot drop or
+change a table. Everything is deleted after the run. Exit code: the command's own, 124 after the time limit, 125 when it could not start.
+
+Setup and reasons are in [docs/containment.md](../docs/containment.md). `python3 tests/prove_sandbox.py` tries to break out of a real one; it needs Docker.
 
 ## MCP proxy
 
@@ -67,7 +81,7 @@ The proxy:
 
 - blocks `tools/call` requests that the policy denies, before they reach the server;
 - removes denied tools from `tools/list`, so the model never sees them;
-- pins each tool by a hash of its name, description and schema. A tool whose description changes after review (a "rug pull") or a tool that was never reviewed is removed;
+- pins each tool by a hash of its name, description and schema. A tool whose description changes after review (a "rug pull") or a tool that was never reviewed is removed from the list, and a call to it is denied;
 - removes tools whose description contains injection patterns;
 - redacts secrets in results and marks injection in results;
 - refuses `sampling/createMessage`, so a server cannot use your model;
@@ -81,6 +95,9 @@ haistack-guard mcp-pin --server gitlab -- <the real server command> > mcp-pins.j
 
 MCP has no "ask" step, so `--ask-as` decides what happens to `ask` decisions inside the proxy: `deny` (the default) or `allow`. With Claude Code, the PreToolUse hook already asks the human, so the proxy is a second layer.
 
+With `--code-mode` the client is a script. Then every "ask" is a deny, the server needs `"read_only_key": true` in the policy, and the number of calls and the
+time are limited (`code_mode` in the policy). The connection between a script in the sandbox and this proxy is not built yet: [docs/code-mode.md](../docs/code-mode.md).
+
 ## Commands
 
 ```text
@@ -90,8 +107,9 @@ haistack-guard scan {secrets,injection} [paths...] [--stdin] [--exclude GLOB] [-
 haistack-guard audit verify [files...]
 haistack-guard kill-switch {status,on} [--system] [--reason TEXT]
 haistack-guard session {status,reset} --session ID
-haistack-guard mcp-proxy --server NAME [--pins FILE] [--ask-as deny|allow] -- COMMAND...
+haistack-guard mcp-proxy --server NAME [--pins FILE] [--ask-as deny|allow] [--code-mode] -- COMMAND...
 haistack-guard mcp-pin --server NAME [--timeout S] -- COMMAND...
+haistack-sandbox -- COMMAND [ARGUMENT ...]
 ```
 
 `scan` reads files as bytes. It skips binary files (a NUL byte in the first 8 KB) and files over 5 MB, and says so on stderr. A file it cannot read makes the scan fail, so an unreadable file cannot hide a secret. Findings show the file, line and kind, never the secret itself.
@@ -117,7 +135,8 @@ python3 -m unittest discover -s tests -t .
 
 Be honest about these with your security team:
 
-- **Shell parsing is best effort.** The guard reads commands the way a shell would, including `bash -c`, `$(...)`, pipes, wrappers like `sudo` and `xargs`, and PowerShell. A determined attacker can still hide intent in a script file that the agent writes and then runs. The guard catches the run step only if the script's name or arguments match a rule. This is why the OS sandbox and network egress controls (Claude Code `sandbox`, a proxy, or a VPC without internet) are required for high-risk repositories.
+- **Shell parsing is best effort.** The guard reads commands the way a shell would, including `bash -c`, `$(...)`, pipes, wrappers like `sudo` and `xargs`, and PowerShell. A determined attacker can still hide intent in a script file that the agent writes and then runs. The guard catches the run step only if the script's name or arguments match a rule. This is why code runs in `haistack-sandbox`, and why the Claude Code sandbox is required: a hidden script finds no network and no keys there.
+- **The sandbox is a container.** It shares the kernel with the machine. It is tested with Docker only. For code that you believe is hostile, use a machine that you can throw away.
 - **Inline code is a tripwire.** `python -c` and `node -e` are scanned for network and secret patterns, not run in a sandbox.
 - **Kiro hook input is not fully documented.** The Kiro hook reads several likely field names and denies the call when it cannot find the tool name. Kiro hooks cannot ask a human, so `ask` becomes a block with an explanation, and the user runs the step themselves.
 - **GitLab text is checked as written.** The guard denies decision labels and quick actions in the text it can read, and denies text it cannot read. GitLab's approval rules and the AI account's limited role are the real protection; see [`harness/gitlab/README.md`](../harness/gitlab/README.md).

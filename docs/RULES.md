@@ -30,6 +30,7 @@ The *enforced by* column says which layer makes the rule hold. Text an agent rea
 | [HS-303](#hs-303) | Production observability data is read-only and scoped | warn | guard |
 | [HS-304](#hs-304) | No infrastructure changes by agents | block | guard, aws |
 | [HS-305](#hs-305) | Dependencies come from the internal registry | warn | guard, ci, duo-review |
+| [HS-306](#hs-306) | Only the throwaway test database | block | guard, sandbox |
 | [HS-401](#hs-401) | Follow the repository's conventions | warn | duo-review, ci |
 | [HS-402](#hs-402) | Tests prove the change | block | ci, duo-review, skills |
 | [HS-403](#hs-403) | The verify command passes | block | ci |
@@ -42,6 +43,7 @@ The *enforced by* column says which layer makes the rule hold. Text an agent rea
 | [HS-601](#hs-601) | Release only through the pipeline with human approval | block | gitlab, aws, guard |
 | [HS-602](#hs-602) | Every release has a rollback plan | warn | skills |
 | [HS-603](#hs-603) | Migrations need an owner and a backout step | warn | duo-review |
+| [HS-604](#hs-604) | No migration that deletes data without a person's decision | block | ci, duo-review |
 | [HS-701](#hs-701) | Learn from failures with human feedback | warn | skills, lab |
 
 ## Rules
@@ -148,7 +150,7 @@ What the agent is told:
 
 > Send code and data only to approved services: the company GitLab, the approved MCP servers and the approved model endpoints. Never paste code into other websites or AI tools.
 
-Enforced by: Claude Code managed settings; AWS IAM and Bedrock guardrail; Kiro organization settings; Claude Code OS sandbox.
+Enforced by: Claude Code managed settings; AWS IAM and Bedrock guardrail; Kiro organization settings; Claude Code OS sandbox and haistack-sandbox.
 
 ### HS-103
 
@@ -180,9 +182,9 @@ Enforced by: haistack skills and steering; GitLab Duo code review instructions.
 
 What the agent is told:
 
-> Do not use curl, wget, ssh or similar tools, and do not fetch URLs outside the allowlist. Do not add package registries or git remotes.
+> Do not use curl, wget, ssh or similar tools, and do not fetch URLs outside the allowlist. Do not add package registries or git remotes. Do not start containers yourself: `haistack-sandbox -- COMMAND` runs a command in a container that has no network and no keys.
 
-Enforced by: haistack-guard hook (Claude Code, Kiro); Claude Code OS sandbox.
+Enforced by: haistack-guard hook (Claude Code, Kiro); Claude Code OS sandbox and haistack-sandbox.
 
 ### HS-201
 
@@ -275,6 +277,16 @@ What reviewers check (deps files):
 > Flag new dependencies that are not pinned, come from an unknown registry, look unmaintained or are not explained in the MR description. Check that each package name is real and spelled right (typosquatting).
 
 Enforced by: haistack-guard hook (Claude Code, Kiro); GitLab CI verify component; GitLab Duo code review instructions.
+
+### HS-306
+
+**Only the throwaway test database** (block)
+
+What the agent is told:
+
+> Use only the test database that `haistack-sandbox -- COMMAND` starts. It is new for each run and holds seed data. Never connect to another database, and never ask for its password. You write migrations. The pipeline runs them on staging and production, after a person approves the release.
+
+Enforced by: haistack-guard hook (Claude Code, Kiro); Claude Code OS sandbox and haistack-sandbox.
 
 ### HS-401
 
@@ -420,6 +432,20 @@ What reviewers check (migrations files):
 
 Enforced by: GitLab Duo code review instructions.
 
+### HS-604
+
+**No migration that deletes data without a person's decision** (block)
+
+What the agent is told:
+
+> Do not drop or truncate a table, a column, a schema or a database in a migration. When the change needs it, say so in the spec and in the MR: what is lost, and how to get it back. A person who did not write the MR accepts it with an override label.
+
+What reviewers check (migrations files):
+
+> Flag migrations that delete data (drop, truncate, delete without a condition) or that rewrite a column so that old values are lost.
+
+Enforced by: GitLab CI verify component; GitLab Duo code review instructions.
+
 ### HS-701
 
 **Learn from failures with human feedback** (warn)
@@ -437,7 +463,7 @@ Enforced by: haistack skills and steering; haistack improvement lab.
 | `guard` | haistack-guard hook (Claude Code, Kiro) |
 | `mcp-proxy` | haistack-guard MCP proxy |
 | `managed-settings` | Claude Code managed settings |
-| `sandbox` | Claude Code OS sandbox |
+| `sandbox` | Claude Code OS sandbox and haistack-sandbox |
 | `kiro-org` | Kiro organization settings |
 | `gitlab` | GitLab protected branches, approvals and environments |
 | `ci` | GitLab CI verify component |
