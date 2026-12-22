@@ -18,6 +18,7 @@ flowchart LR
 ```
 
 Before the first stage, and again after each change, ask where work waits: [bottleneck.md](bottleneck.md).
+Where these stages come from, and what we took from Microsoft, Meta, Anthropic and OpenAI: [stage-model.md](stage-model.md).
 
 ## Every stage on one page
 
