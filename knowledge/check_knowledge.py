@@ -7,7 +7,7 @@ Every Markdown page (except README.md and files under templates/) starts with fr
 
     ---
     title: Billing service
-    type: service | decision | glossary | runbook | lesson
+    type: service | process | data | decision | glossary | runbook | lesson
     owner: team-billing            # a GitLab group or username, never an e-mail address
     classification: internal       # public | internal  (confidential pages do not belong here)
     review_by: 2027-06-30          # the owner checks the page again by this date
@@ -29,7 +29,7 @@ from typing import Dict, List, Optional, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REQUIRED = ("title", "type", "owner", "classification", "review_by")
-TYPES = {"service", "decision", "glossary", "runbook", "lesson"}
+TYPES = {"service", "process", "data", "decision", "glossary", "runbook", "lesson"}
 ALLOWED_CLASSES = {"public", "internal"}
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
