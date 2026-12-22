@@ -7,9 +7,13 @@ approval: a person starts the AI, the AI writes, CI checks, and a bot moves the 
 flowchart LR
   A[1 Intake] -->|G1 accept| B[2 Analyze]
   B -->|G2 approve spec| X[3 Design]
+  B -->|G2| T[Write test cases]
+  B -->|G2| U[Write acceptance checks]
   X -->|G3 approve design| C[4 Develop]
   A -->|G1, short path| C
   C --> D[5 QA<br/>automatic]
+  T --> D
+  U -->|try on staging| F
   D --> E[6 Merge request]
   E -->|G4 merge| F[7 Release]
   F -->|G5 deploy| G[Operate]
@@ -28,13 +32,42 @@ Where these stages come from, and what we took from Microsoft, Meta, Anthropic a
 | **2 Analyze** (full path) | Read the code and the knowledge base, write the spec: *what* must be true | CI checks that a person approved the spec (HS-005) | MCP tools only read; a comment or a branch needs the user's OK. A person reviewed every tool (HS-301, HS-302). Production data needs a person's OK (HS-303) | **G2** Tech lead approves the spec |
 | **3 Design** (full path) | Compare options, draw the data flow, plan tasks and tests: *how* it will work | The approver is not the author of the merge request. CI checks it (HS-005) | The design lists every entry point, permission and data flow, what an attacker could do and what stops them. AI may run `cdk diff`, never deploy (HS-304) | **G3** Architect or tech lead approves the design |
 | **4 Develop** | Write tests and code, run `verify.sh` and a security check until both are clean, open a **draft** | The guard checks every command. AI works on `ai/` branches only and cannot change its own rules (HS-003) | Code runs in a container with no network, no keys and a time limit ([containment.md](containment.md)). The database is a test copy for one run, and its user cannot drop a table (HS-306). Secrets are blocked (HS-101) | No approval. The developer who asked reads the draft and marks it ready |
-| **5 QA** | CI runs tests, secret scan, injection scan and the merge request checks. AI maps each acceptance criterion to a test | Skipped or weakened tests (HS-404) and migrations that delete data (HS-604) block the merge. The group's pipeline policy adds these jobs, so a project cannot remove them | The jobs have no deploy credentials. A secret in a file blocks the merge; a hidden instruction gives a warning | No approval. AI fixes a failed check. To accept it as it is, a person who is not the author adds an override label |
+| **5 QA** | CI runs tests, secret scan, injection scan and the merge request checks. AI maps each acceptance criterion and each test case to a test | Skipped or weakened tests (HS-404) and migrations that delete data (HS-604) block the merge. The group's pipeline policy adds these jobs, so a project cannot remove them | The jobs have no deploy credentials. A secret in a file blocks the merge; a hidden instruction gives a warning | No approval. AI fixes a failed check. To accept it as it is, a person who is not the author adds an override label |
 | **6 Merge request** | GitLab Duo reviews against the rulebook. AI sums up the change and the risks, and drafts fixes for review comments | Protected branch. The author and the committers cannot approve | GitLab Duo can only comment. With AWS CDK, `cdk diff` shows every permission and network change (HS-304) | **G4** Code owners review and merge |
 | **7 Release** | List the migrations, draft release notes, checks and rollback. With AWS CDK: build the plan and its `cdk diff` | Migrations run before the code, each in its own job. With AWS CDK, the job deploys exactly the plan that was reviewed (checksums) | The real database login and the deploy keys exist only in the approved job. With AWS: a short-lived role, no stored keys | **G5** Release approver approves the migrations and the deployment |
 | **Learn** | Write a failure record, suggest a cause and a change with evidence | AI cannot change the harness (HS-003). Each change says how to measure it | Alarms and the kill switch stop AI. Only a person turns it on again | **G6** Harness owners decide |
 
 Each stage has one skill in Claude Code (`plugins/haistack`) and one steering file in Kiro (`harness/kiro/steering`)
 with the same text. A person starts each one. Skills are advice. The guardrails in the table work without them.
+
+## A graph, not a chain
+
+A stage waits only when it needs the result of another one:
+
+| Work | Needs | So it can run next to |
+| --- | --- | --- |
+| Design | The approved spec (G2) | Test cases, acceptance checks |
+| **Test cases** | The approved spec (G2) | Design, Develop |
+| **Acceptance checks** (what the customer tries on staging) | The approved spec (G2) | Everything until the release |
+| Develop | The approved design (G3) | Test cases, acceptance checks |
+| QA of the merge request | The code and the test cases | |
+| Release | The merge, and the acceptance checks tried on staging | |
+
+Develop still waits for the design. Code for a design that nobody approved is often written twice.
+
+**How it works on the board.** The card stays on its main path. Test cases and acceptance checks are two small issues next to
+it, with the labels `task::test-cases` and `task::acceptance-checks`. The `qa` skill writes them, in another session than the
+code, so the AI does not test its own mistakes. They are for features; bugs, chores and spikes do not need them.
+
+**When the spec changes.** What was written for the old spec can be wrong. haistack compares two times that GitLab recorded: the
+last approval of the spec, and when the test cases were finished. If the approval is newer, the `flow` job sets them to `status::todo`
+again, and CI warns in the merge request (HS-402). A new design does not make them old, because they do not depend on it.
+
+**What haistack cannot see:** a spec that somebody edits after the approval without moving the card back, and whether it was really
+another session that wrote the test cases. Missing or old test cases give a warning, not a block: the code owners decide.
+No tool checks the acceptance checks. The release packet shows them to the person who approves the release.
+
+To change the graph, edit `tasks` in [`rulebook/labels.json`](../rulebook/labels.json): [board.md](board.md#use-your-own-names).
 
 ## Two paths, so that small work stays small
 

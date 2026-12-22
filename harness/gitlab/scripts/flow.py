@@ -7,12 +7,14 @@
 ``move`` saves people from dragging cards. It never decides anything:
 
 * a person approved the phase the card is in  -> the card goes to the next phase;
-* the merge request is ready, passed its checks or was merged -> the card follows it.
+* the merge request is ready, passed its checks or was merged -> the card follows it;
+* the spec changed after the test cases were written -> the test cases go back to "todo".
 
 It works only when its own account is listed as an AI account, so that no label it sets
 can ever count as a person's approval (check_mr.py reads the label history again anyway).
 
-``report`` only reads. It says what waits for a person now, in which phase the work waits
+``report`` only reads. It says what waits for a person now, what can start now next to the
+main work (test cases, acceptance checks), in which phase the work waits
 longest (the bottleneck), and gives one number for speed and one for quality.
 
 Needs HAISTACK_FLOW_TOKEN and CI_API_V4_URL. The token needs the Reporter role in the group,
@@ -32,7 +34,8 @@ from typing import Any, Dict, Iterator, List, NamedTuple, Optional, Sequence, Se
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import board  # noqa: E402
-from check_mr import Api, issue_refs, project_ref  # noqa: E402
+from board import parse_time  # noqa: E402
+from check_mr import Api, issue_refs, project_ref, side_tasks  # noqa: E402
 
 
 class WriteApi(Api):
@@ -55,10 +58,6 @@ class Span(NamedTuple):
     @property
     def hours(self) -> float:
         return (self.end - self.start).total_seconds() / 3600
-
-
-def parse_time(text: str) -> datetime:
-    return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
 def name_of(issue: Dict[str, Any]) -> str:
@@ -121,6 +120,22 @@ def next_step(api: Api, kanban: board.Board, issue: Dict[str, Any], ai_accounts:
     return phase, move["phase"], move["status"]
 
 
+def task_is_old(api: Api, kanban: board.Board, issue: Dict[str, Any], cards: Dict[Tuple[Any, Any], Dict[str, Any]],
+                ai_accounts: Set[str]) -> bool:
+    """A side task that was written before the approval it needs. Its card must be open."""
+    labels = issue.get("labels") or []
+    name = current([t["name"] for t in kanban.tasks], labels)
+    if not name or "task_old" not in kanban.moves or not kanban.written & set(labels):
+        return False
+    task = next(t for t in kanban.tasks if t["name"] == name)
+    card = cards.get((issue["project_id"], kanban.card_of(task, issue.get("title") or "")))
+    if not card:
+        return False
+    history = kanban.replay(label_events(api, card), ai_accounts)
+    state = kanban.task_state(task, history, card.get("labels") or [], labels, label_events(api, issue))
+    return state in (board.OLD, board.TOO_EARLY)
+
+
 def move_cards(api: WriteApi, kanban: board.Board, group: str, ai_accounts: Set[str]) -> int:
     me = str(api.get("user").get("username") or "").lower()
     if me not in ai_accounts:
@@ -129,7 +144,9 @@ def move_cards(api: WriteApi, kanban: board.Board, group: str, ai_accounts: Set[
         return 1
     statuses = [entry["name"] for entry in kanban.data["statuses"]]
     failed = 0
-    for issue in issues(api, group, state="opened"):
+    found = issues(api, group, state="opened")
+    cards = {(issue["project_id"], issue["iid"]): issue for issue in found}
+    for issue in found:
         try:
             step = next_step(api, kanban, issue, ai_accounts)
             if step:
@@ -137,6 +154,10 @@ def move_cards(api: WriteApi, kanban: board.Board, group: str, ai_accounts: Set[
                 old = [l for l in issue["labels"] if l == now or (l in statuses and l != status)]
                 api.set_labels(issue["project_id"], issue["iid"], [target, status], old)
                 print("moved %s: %s -> %s" % (name_of(issue), now, target))
+            elif task_is_old(api, kanban, issue, cards, ai_accounts):
+                status = kanban.moves["task_old"]["status"]
+                api.set_labels(issue["project_id"], issue["iid"], [status], [l for l in issue["labels"] if l in statuses])
+                print("old %s: written before the last approval of its card, so it is %s again" % (name_of(issue), status))
         except Exception as exc:  # noqa: BLE001 - one broken card must not stop the others
             failed += 1
             print("could not move %s: %s: %s" % (name_of(issue), type(exc).__name__, exc))
@@ -168,6 +189,20 @@ def spans(kanban: board.Board, events: Sequence[Dict[str, Any]], end: datetime) 
         yield Span(phase, status, since, end)
 
 
+def can_start(api: Api, kanban: board.Board, issue: Dict[str, Any], events: Sequence[Dict[str, Any]],
+              ai_accounts: Set[str]) -> List[str]:
+    """Side tasks that somebody can do now, while the card is in another phase."""
+    phase = current(kanban.phases, issue.get("labels") or [])
+    if not phase:
+        return []
+    at = kanban.phases.index(phase)
+    say = {board.MISSING: "not started", board.IN_PROGRESS: "not finished", board.OLD: "old: the spec has a newer approval"}
+    return ["| %s | %s #%s%s | %s |" % (name_of(issue), task["title"], issue["iid"], number and " (%s)" % number, say[state])
+            for task, state, number in side_tasks(api, kanban, issue["project_id"], issue, issue["iid"],
+                                                  kanban.replay(events, ai_accounts))
+            if state in say and kanban.phases.index(task["needs"]) < at <= kanban.phases.index(task["before"])]
+
+
 def human(hours: float) -> str:
     return "%.0f h" % hours if hours < 48 else "%.1f days" % (hours / 24)
 
@@ -180,6 +215,7 @@ def report(api: Api, kanban: board.Board, group: str, days: int, ai_accounts: Se
     in_phase: Dict[str, List[float]] = {}
     for_people: Dict[str, List[float]] = {}
     lead_times: List[float] = []
+    side: List[str] = []
     for issue in cards:
         closed = parse_time(issue["closed_at"]) if issue.get("closed_at") else None
         if not any(l in kanban.phases for l in issue.get("labels") or []) or (closed and closed < since):
@@ -196,8 +232,10 @@ def report(api: Api, kanban: board.Board, group: str, days: int, ai_accounts: Se
                         and ((e.get("user") or {}).get("username") or "").lower() not in ai_accounts]
             if accepted and closed > min(accepted):
                 lead_times.append((closed - min(accepted)).total_seconds() / 3600)
-        elif history and history[-1].status == kanban.waiting:
+            continue
+        if history and history[-1].status == kanban.waiting:
             waiting.append((history[-1].hours, name_of(issue), history[-1].phase))
+        side += can_start(api, kanban, issue, events, ai_accounts)
     merged = [m for m in api.get("groups/%s/merge_requests?%s" % (project_ref(group), urllib.parse.urlencode(
         {"scope": "all", "state": "merged", "updated_after": stamp, "per_page": 100}))) or []
         if m.get("merged_at") and parse_time(m["merged_at"]) >= since]
@@ -209,6 +247,8 @@ def report(api: Api, kanban: board.Board, group: str, days: int, ai_accounts: Se
         out += ["| %s | `%s` | %s |" % (card, phase, human(hours)) for hours, card, phase in sorted(waiting, reverse=True)]
     else:
         out.append("Nothing.")
+    if side:
+        out += ["", "## Can start now, next to the main work", "", "| Card | Task | State |", "| --- | --- | --- |"] + side
     out += ["", "## Where the time goes", "", "| Phase | Cards | Median time in the phase | Of that, waiting for a person |",
             "| --- | --- | --- | --- |"]
     for phase in kanban.phases:

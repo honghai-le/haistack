@@ -8,6 +8,9 @@ haistack uses the scoped labels of your GitLab board. Three keys, one value each
 | `status::` | How far is it in this stage? | `status::todo`, `status::in-progress`, `status::in-review`, `status::approved`, `status::blocked`, `status::done` |
 | `type::` | What kind of work is it? | `type::feature`, `type::bug`, `type::chore`, `type::spike` |
 
+Two small issues can stand next to a card: `task::test-cases` and `task::acceptance-checks`. They have a `status::` but no `phase::`, and
+their title names the card: `Test cases for #5`. [lifecycle.md](lifecycle.md#a-graph-not-a-chain) says when they can start.
+
 The names live in [`rulebook/labels.json`](../rulebook/labels.json). They are defaults. To use the names your
 board has, see [Use your own names](#use-your-own-names).
 
@@ -45,7 +48,8 @@ Add the `flow` CI component to a schedule in your audit project
 
 - **`HAISTACK_FLOW=move`**, every 15 minutes for example. A person sets `status::approved`; the job moves the card to the
   next phase and sets `status::todo` there. Later the card follows its MR. It moves cards forward only.
-- **`HAISTACK_FLOW=report`**, once a week. It lists what waits for a person, the phase where work waits longest (your
+  When the spec of a card got a new approval, or the card went back, its test cases and acceptance checks go back to `status::todo`.
+- **`HAISTACK_FLOW=report`**, once a week. It lists what waits for a person, what can start now next to the main work, the phase where work waits longest (your
   bottleneck), the time from accepted to closed, and the share of merged MRs that were reverts.
 
 The job cannot approve anything. Its account must be one of the `ai_accounts` or it refuses to run, so its labels never
@@ -108,6 +112,9 @@ To add or remove a value, edit `labels.json` and run `python3 tools/render.py`:
 - `path` on a type is `full` or `short`;
 - `gates` lists the approvals CI asks for. Each one is `status::approved` in one phase. `full_path_only` means that types
   on the short path do not need it, and `second_person` that the MR author cannot give it;
+- `tasks` lists the work that runs next to the card. `needs` is the approval it waits for, `before` the phase that uses it, `title`
+  the start of its title, and `not_for` the types that do not need it. With a `rule`, CI warns when it is missing or old. Delete a
+  task that you do not want;
 - `moves` says where the `flow` job puts a card, and `waiting_status` which status means "a person must decide". Delete a
   move that you do not want.
 

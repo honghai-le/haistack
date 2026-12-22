@@ -1934,6 +1934,28 @@
     "rule": "HS-302"
   },
   {
+    "name": "MCP create a side task asks",
+    "tool": "mcp__gitlab__create_issue",
+    "input": {
+      "project_id": "g/p",
+      "title": "Test cases for #5",
+      "labels": "task::test-cases,status::in-review"
+    },
+    "expect": "ask",
+    "rule": "HS-302"
+  },
+  {
+    "name": "MCP create a side task that says a person approved it",
+    "tool": "mcp__gitlab__create_issue",
+    "input": {
+      "project_id": "g/p",
+      "title": "Test cases for #5",
+      "labels": "task::test-cases,status::approved"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
     "name": "docker with the disk of the machine",
     "tool": "Bash",
     "input": {

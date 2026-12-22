@@ -30,3 +30,5 @@ Goal: a spec a tech lead can approve, change or reject. It says **what** must be
 ## Stop here
 
 A tech lead sets `status::approved`, or asks for changes. The card then goes to `phase::design`, or to `phase::develop` for a bug or chore that needs no design. That is their decision, not yours.
+
+After the approval, two things can start at the same time: the design, and QA part A (test cases and acceptance checks), in another session.

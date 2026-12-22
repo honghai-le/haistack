@@ -308,7 +308,7 @@ Enforced by: GitLab Duo code review instructions; GitLab CI verify component.
 
 What the agent is told:
 
-> Write tests from the acceptance criteria first and see them fail. Then make them pass. In the MR description, map each acceptance criterion to a test.
+> Write tests from the acceptance criteria first and see them fail. Then make them pass. In the MR description, map each acceptance criterion to a test. For features, the test cases come from the approved spec and are written in another session than the code.
 
 What reviewers check (tests files):
 

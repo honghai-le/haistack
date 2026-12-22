@@ -36,6 +36,7 @@ The issue is a card on the GitLab board. `phase::…` says the stage, `status::�
 2. **Analyze:** write the spec (requirements, impact, risks) as an issue comment or in `.kiro/specs/`. Wait for a person to approve it.
 3. **Design:** write the design (options, diagram, data, security, rollout, tasks). Wait for a person to approve it.
 4. **Develop:** branch `ai/<issue>-<short-name>`. Tests first. Small commits with the trailer `AI-Assisted: <tool>`.
+   At the same time, another session writes the test cases and the acceptance checks from the approved spec (labels `task::…`).
 5. **QA:** run `./scripts/verify.sh` and a security check of your own diff, fix what they find, and report the real result.
 6. **Merge request:** open a **draft** MR with the label `haistack::ai-assisted` that links the issue (`Closes #<issue>`) and holds a decision packet. A human marks it ready, reviews it and merges it. Never set `status::approved`, move a card to the next phase or add an override label (`haistack-override-*`): people do that. After the user confirms, you may set `status::in-progress`, `status::in-review` or `status::blocked`.
 7. **Release:** prepare release notes, the `cdk diff` summary and a rollback plan. A human approves the deployment in GitLab.
@@ -70,7 +71,7 @@ These rules always apply. The harness also enforces the **block** rules with too
 - **HS-305 Dependencies come from the internal registry** (warn). Add a new dependency only when the task needs it. Check that the package exists in the internal registry, pin the version, and list it in the MR description with the reason.
 - **HS-306 Only the throwaway test database** (block). Use only the test database that `haistack-sandbox -- COMMAND` starts. It is new for each run and holds seed data. Never connect to another database, and never ask for its password. You write migrations. The pipeline runs them on staging and production, after a person approves the release.
 - **HS-401 Follow the repository's conventions** (warn). Follow AGENTS.md and the patterns already in the code. Stay inside the issue scope. No unrelated refactors.
-- **HS-402 Tests prove the change** (block). Write tests from the acceptance criteria first and see them fail. Then make them pass. In the MR description, map each acceptance criterion to a test.
+- **HS-402 Tests prove the change** (block). Write tests from the acceptance criteria first and see them fail. Then make them pass. In the MR description, map each acceptance criterion to a test. For features, the test cases come from the approved spec and are written in another session than the code.
 - **HS-403 The verify command passes** (block). Run the repository's verify command before you say the work is done. Report the real result, failures included.
 - **HS-404 Do not weaken checks** (block). Never skip, disable or delete tests, lower coverage gates, add lint ignores or loosen type checks to make CI pass. Fix the cause or ask.
 - **HS-405 Small, single-purpose MRs** (warn). One issue per MR. If the change grows past about 400 changed lines, stop and propose a split.

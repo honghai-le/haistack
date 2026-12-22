@@ -17,7 +17,8 @@ Goal: a release packet that lets an approver say yes or no to a deployment with 
 5. **Write the release notes** (HS-602): user-facing changes, risk, how to check that the release works, and the rollback step.
 6. **Post-deploy checks:** the dashboards, log queries and smoke tests that show the release works, with the expected values.
 7. **Rollback plan:** the exact steps, for example "run the deploy job of pipeline <id> again" for code, and the backout for each migration (HS-603). Say if a step cannot be undone.
-8. **Post the release packet** on the release issue or MR after the user confirms, with the decision "Approve deployment to <environment>?".
+8. **Acceptance checks:** find the issue `Acceptance checks for #<issue>` of each feature. List who tried them on staging and the result. If they are missing, not tried, or older than the approval of the spec, say so clearly. Only a person can say that they passed.
+9. **Post the release packet** on the release issue or MR after the user confirms, with the decision "Approve deployment to <environment>?".
 
 ## Stop here
 

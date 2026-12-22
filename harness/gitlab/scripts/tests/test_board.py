@@ -157,6 +157,60 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.check(card)[1], [])
 
 
+class SideTaskTest(unittest.TestCase):
+    """Test cases need the approved spec, not the design and not the code."""
+
+    def setUp(self) -> None:
+        self.board = board.load()
+        self.task = self.board.tasks[0]
+
+    def state(self, card: Card, task_labels: Any = None, written: str = "", labels: Any = FEATURE) -> str:
+        events = [{"action": "add", "label": {"name": l}, "created_at": written} for l in task_labels or []]
+        return self.board.task_state(self.task, self.board.replay(card.events, AI), labels, task_labels, events)
+
+    def after(self, card: Card, seconds: int = 30) -> str:
+        return "%s:%02d.000Z" % (card.events[-1]["created_at"][:16], seconds)
+
+    def test_can_start_when_the_spec_is_approved_and_not_before(self) -> None:
+        card = Card().edit("ai-bot", "phase::intake", "type::feature").approve("po").move("po", "phase::intake", "phase::analyze")
+        self.assertEqual(self.state(card), board.TOO_EARLY)
+        self.assertEqual(self.state(card.approve("ai-bot")), board.TOO_EARLY)  # an AI account cannot open the way
+        self.assertEqual(self.state(Card().analyzed("type::feature")), board.MISSING)
+        self.assertEqual(self.state(Card().to_design()), board.MISSING)  # the design is not approved yet
+
+    def test_written_after_the_approval_is_ready(self) -> None:
+        card = Card().to_design()
+        self.assertEqual(self.state(card, ["status::in-progress"], self.after(card)), board.IN_PROGRESS)
+        for status in ("status::in-review", "status::approved", "status::done"):
+            self.assertEqual(self.state(card, [status], self.after(card)), board.READY, status)
+
+    def test_a_new_spec_makes_the_test_cases_old_and_a_new_design_does_not(self) -> None:
+        card = Card().to_develop()
+        written = self.after(card)
+        card.move("lead", "phase::develop", "phase::design").approve("architect").move("lead", "phase::design", "phase::develop")
+        self.assertEqual(self.state(card, ["status::in-review"], written), board.READY)
+        card.move("lead", "phase::develop", "phase::analyze")
+        self.assertEqual(self.state(card, ["status::in-review"], written), board.TOO_EARLY)
+        card.approve("lead")
+        self.assertEqual(self.state(card, ["status::in-review"], written), board.OLD)
+        self.assertEqual(self.state(card, ["status::in-review"], self.after(card)), board.READY)
+
+    def test_times_in_another_time_zone_are_compared_correctly(self) -> None:
+        card = Card().to_design()  # approved at 00:04 UTC
+        self.assertEqual(self.state(card, ["status::in-review"], "2026-01-01T07:30:00.000+07:00"), board.READY)
+        self.assertEqual(self.state(card, ["status::in-review"], "2026-01-01T07:01:00.000+07:00"), board.OLD)
+
+    def test_small_work_and_research_need_no_side_task(self) -> None:
+        bug = Card().edit("po", "phase::intake", "type::bug").approve("po").move("po", "phase::intake", "phase::develop")
+        self.assertEqual(self.state(bug, labels=["type::bug"]), board.NOT_NEEDED)
+        self.assertEqual(self.state(Card().analyzed("type::spike"), labels=["type::spike"]), board.NOT_NEEDED)
+
+    def test_the_title_names_the_card(self) -> None:
+        for title, card in (("Test cases for #5", 5), ("test cases  for #12: Login limit", 12), ("Test cases for #5a", None),
+                            ("Fix: test cases for #5", None), ("Acceptance checks for #5", None), ("", None)):
+            self.assertEqual(self.board.card_of(self.task, title), card, title)
+
+
 class LabelFileTest(unittest.TestCase):
     def setUp(self) -> None:
         with open(board.LABELS, encoding="utf-8") as f:
@@ -182,7 +236,17 @@ class LabelFileTest(unittest.TestCase):
         self.assertIn("waiting_status", self.problem(lambda d: d.update(waiting_status="other-key::x")))
         self.assertIn("move x", self.problem(lambda d: d["moves"][1].update(when="x")))
         self.assertIn("move mr_ready", self.problem(lambda d: d["moves"][1].update(phase="other-key::x")))
+        self.assertIn("needs a title", self.problem(lambda d: d["tasks"][0].update(title=" ")))
+        self.assertIn("needs must be a phase that a person approves",
+                      self.problem(lambda d: d["tasks"][0].update(needs="phase::develop")))
+        self.assertIn("before must be a phase after", self.problem(lambda d: d["tasks"][0].update(before="phase::intake")))
+        self.assertIn("names of types", self.problem(lambda d: d["tasks"][0].update(not_for=["other-key::x"])))
         self.assertIn("not a person's decision", self.problem(lambda d: d["moves"][0].update(status=d["approved_status"])))
+
+    def test_a_board_without_side_tasks_works(self) -> None:
+        del self.data["tasks"]
+        b = board.Board(self.data)
+        self.assertEqual((b.tasks, len(b.scopes)), ([], 3))
 
     def test_names_with_spaces_and_capitals_work(self) -> None:
         text = json.dumps(self.data).replace(self.data["approved_status"], board.scope(self.data["approved_status"]) + "Design OK")

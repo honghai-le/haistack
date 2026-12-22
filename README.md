@@ -49,9 +49,13 @@ across many repositories while keeping these promises:
 flowchart LR
   A[1 Intake] -->|G1 accept| B[2 Analyze]
   B -->|G2 approve spec| X[3 Design]
+  B -->|G2| T[Write test cases]
+  B -->|G2| U[Write acceptance checks]
   X -->|G3 approve design| C[4 Develop]
   A -->|G1, short path| C
   C --> D[5 QA<br/>automatic]
+  T --> D
+  U -->|try on staging| F
   D --> E[6 Merge request]
   E -->|G4 merge| F[7 Release]
   F -->|G5 deploy| G[Operate]
@@ -69,6 +73,9 @@ flowchart LR
 | Merge request | Duo review, summary, fixes for comments | Protected branch; the author cannot approve | Code owners (G4) |
 | Release | Notes, list of migrations, checks, rollback plan | Only the approved job gets the real keys and the real database | Release approvers (G5) |
 | Learn | Failure record, suggested change | AI cannot change its own rules | Harness owners (G6) |
+
+**A graph, not a chain.** A stage waits only when it needs the result of another one. Test cases and acceptance checks need the approved
+spec, not the code, so another AI session writes them while the design and the code are made.
 
 **Two paths.** Bugs and chores skip the spec and design approval (G2, G3). The full path comes back when a person asks for
 it, or when the change touches a file your team marked as critical, such as sign-in or payments.

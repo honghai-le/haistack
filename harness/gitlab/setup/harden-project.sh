@@ -189,8 +189,8 @@ python3 - "$labels_file" > "$tmp/labels.tsv" <<'PY'
 import json, sys
 sys.stdout.reconfigure(newline="\n")
 data = json.load(open(sys.argv[1], encoding="utf-8"))
-for kind in ("phases", "statuses", "types"):
-    for entry in data[kind]:
+for kind in ("phases", "statuses", "types", "tasks"):
+    for entry in data.get(kind) or []:
         # A type can skip the spec and the design, so its label must be as safe as an approval.
         who = "person" if kind == "types" else entry["set_by"]
         print(entry["name"], entry["color"], who, entry["description"], sep="\t")

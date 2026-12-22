@@ -12,6 +12,9 @@ its design (HS-005). board.py reads that from the label events of the issue. Bug
 chores need only the first one, unless the MR changes a file that matches
 ``critical_paths`` in the repository's .ai-policy.json.
 
+The test cases of the issue must be newer than the approval of its spec (HS-402). If they
+are missing or old, the check warns, and the code owners decide.
+
 Exit codes: 0 pass, 1 a blocking rule failed, 3 only warnings (the CI job
 uses ``allow_failure: exit_codes: [3]`` so warnings show without blocking).
 
@@ -252,6 +255,54 @@ def label_adder(events: Sequence[Dict[str, Any]], label: str) -> Optional[str]:
     return who
 
 
+def side_tasks(api: Api, kanban: board.Board, project: Any, issue: Dict[str, Any], iid: Any,
+               history: board.History, with_rule: bool = False) -> List[Tuple[Dict[str, Any], str, str]]:
+    """Every side task of this card with its state, and the number of its issue ("" when there is none)."""
+    out: List[Tuple[Dict[str, Any], str, str]] = []
+    labels = issue.get("labels") or []
+    for task in kanban.tasks:
+        if with_rule and not task.get("rule"):
+            continue
+        state, number = kanban.task_state(task, history, labels, None, []), ""
+        if state == board.MISSING:
+            query = {"labels": task["name"], "scope": "all", "per_page": "100"}
+            if issue.get("created_at"):  # a side task is never older than its card
+                query["created_after"] = issue["created_at"]
+            found = api.get("projects/%s/issues?%s" % (project_ref(project), urllib.parse.urlencode(query))) or []
+            for other in found:
+                if kanban.card_of(task, other.get("title") or "") != int(iid):
+                    continue
+                events = api.get("projects/%s/issues/%s/resource_label_events?per_page=100" % (project_ref(project), other["iid"]))
+                now = kanban.task_state(task, history, labels, other.get("labels") or [], events or [])
+                if not number or now == board.READY:
+                    state, number = now, "#%s" % other["iid"]
+                if state == board.READY:
+                    break
+        out.append((task, state, number))
+    return out
+
+
+def check_side_tasks(kanban: board.Board, card: str, tasks: Sequence[Tuple[Dict[str, Any], str, str]]) -> List[Finding]:
+    """Warnings only: a person reads them before the merge and decides."""
+    out: List[Finding] = []
+    for task, state, number in tasks:
+        what = "%s %s" % (task["title"], card)
+        text = {
+            board.MISSING: "%s: not written. Write them from the approved spec, in another session than the code" % what,
+            board.IN_PROGRESS: "%s: %s is not finished" % (what, number),
+            board.OLD: "%s: %s is older than the approval of the spec. Compare it with the new spec, change it, and "
+                       "set %s again" % (what, number, kanban.waiting),
+        }.get(state)
+        if text:
+            out.append(Finding(task["rule"], "warn", text))
+    return out
+
+
+def changed_source(ch: Change, groups: Dict[str, List[str]]) -> List[str]:
+    return [p for p, s in ch.status.items() if s != "D" and not matches(p, groups["tests"])
+            and not matches(p, DOC_FILES) and not matches(p, GENERATED) and not matches(p, groups["harness"])]
+
+
 def check_change(ch: Change, groups: Dict[str, List[str]], max_lines: int,
                  registries: Sequence[str]) -> List[Finding]:
     out: List[Finding] = []
@@ -264,8 +315,7 @@ def check_change(ch: Change, groups: Dict[str, List[str]], max_lines: int,
     deleted_tests = sorted(p for p, s in ch.status.items() if s == "D" and matches(p, tests))
     if deleted_tests:
         out.append(Finding("HS-404", "block", "test files deleted: %s" % ", ".join(deleted_tests)))
-    source = [p for p, s in ch.status.items() if s != "D" and not matches(p, tests)
-              and not matches(p, DOC_FILES) and not matches(p, GENERATED) and not matches(p, groups["harness"])]
+    source = changed_source(ch, groups)
     changed_tests = [p for p, s in ch.status.items() if s != "D" and matches(p, tests)]
     if source and not changed_tests:
         out.append(Finding("HS-402", "block", "code changed but no test file was added or changed (%s)"
@@ -412,6 +462,13 @@ def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Opt
                     missing += ["%s#%s %s" % (proj, issue_iid, t) for t in todo]
                 else:
                     approved.append("%s#%s: %s" % (proj, issue_iid, ", ".join(done)))
+                    if changed_source(ch, groups):
+                        history = kanban.replay(events, ai_accounts)
+                        try:
+                            tasks = side_tasks(api, kanban, proj, issue, issue_iid, history, with_rule=True)
+                            findings += check_side_tasks(kanban, "%s#%s" % (proj, issue_iid), tasks)
+                        except Exception as exc:  # noqa: BLE001 - this part only warns, so it must not block
+                            notes.append("could not read the side tasks of %s#%s: %s" % (proj, issue_iid, exc))
             if approved:
                 notes += approved
             else:

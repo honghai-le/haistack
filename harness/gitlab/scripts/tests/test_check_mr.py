@@ -30,6 +30,7 @@ class FakeApi:
 
     def get(self, path: str) -> Any:
         self.calls.append(path)
+        path = path if "/issues?" not in path else path.partition("?")[0]
         if path not in self.routes:
             raise KeyError(path)
         return self.routes[path]
@@ -123,6 +124,10 @@ class CheckMrTest(unittest.TestCase):
             "projects/group%2Fapp/issues/5": {"labels": ["phase::develop", "status::in-progress", "type::feature"]},
             "projects/group%2Fapp/issues/5/resource_label_events?per_page=100": approved_issue(design_by),
             "projects/42/merge_requests/7/resource_label_events?per_page=100": mr_events or [],
+            "projects/group%2Fapp/issues": [{"iid": 6, "title": "Test cases for #5: Limit",
+                                             "labels": ["task::test-cases", "status::in-review"]}],
+            "projects/group%2Fapp/issues/6/resource_label_events?per_page=100": [
+                label_event("status::in-review", "ai-bot", when="2026-01-01T00:30:00Z")],
         })
 
     def good_change(self) -> None:
@@ -182,6 +187,27 @@ class CheckMrTest(unittest.TestCase):
             self.assertEqual(code, check_mr.EXIT_BLOCK, who)
             self.assertEqual(self.rules(report), ["HS-005"])
             self.assertIn("group/app#5 G3 design approved:", out)
+
+    def test_warns_when_the_test_cases_are_missing_or_old(self) -> None:
+        self.good_change()
+        tasks, events = "projects/group%2Fapp/issues", "projects/group%2Fapp/issues/6/resource_label_events?per_page=100"
+        too_old = [label_event("status::in-review", "ai-bot", when="2026-01-01T00:02:30Z")]  # the spec was approved at 00:03
+        for route, value, words in ((tasks, [], "not written"), (events, too_old, "#6 is older than the approval of the spec"),
+                                    (events, [], "#6 is not finished")):
+            api = self.api()
+            api.routes[route] = value
+            code, report, out = self.run_checks(self.env(), args(), api)
+            found = [(f["rule"], f["level"]) for f in report["findings"]]
+            self.assertEqual((code, found), (check_mr.EXIT_WARN, [("HS-402", "warn")]), out)
+            self.assertIn(words, out)
+
+    def test_unreadable_test_cases_do_not_block(self) -> None:
+        self.good_change()
+        api = self.api()
+        del api.routes["projects/group%2Fapp/issues"]
+        code, report, out = self.run_checks(self.env(), args(), api)
+        self.assertEqual(code, check_mr.EXIT_OK, out)
+        self.assertIn("could not read the side tasks", out)
 
     def small_bug(self) -> FakeApi:
         api = self.api()
