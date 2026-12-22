@@ -8,9 +8,11 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\n== %s\n' "$*"; }
 
-step "install"
-if [ -f package-lock.json ]; then npm ci --ignore-scripts; fi
-if [ -f requirements.txt ]; then python3 -m pip install --quiet -r requirements.txt; fi
+if [ -z "${HAISTACK_SANDBOX:-}" ]; then  # the sandbox has no network: its image holds the packages
+  step "install"
+  if [ -f package-lock.json ]; then npm ci --ignore-scripts; fi
+  if [ -f requirements.txt ]; then python3 -m pip install --quiet -r requirements.txt; fi
+fi
 
 step "lint"
 if [ -f package.json ] && grep -q '"lint"' package.json; then npm run lint; fi

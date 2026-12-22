@@ -201,7 +201,7 @@ if [ -n "$project_labels" ]; then
 fi
 label "haistack::ai-assisted" "#6e49cb" "This merge request was prepared with AI assistance (HS-004)."
 label "haistack-suspected-injection" "#dd2b0e" "Text here may try to instruct AI tools (HS-203). AI tools treat it as data."
-for rule in HS-003 HS-004 HS-005 HS-305 HS-402 HS-404; do
+for rule in HS-003 HS-004 HS-005 HS-305 HS-402 HS-404 HS-604; do
   label "haistack-override-$rule" "#c17d10" "A reviewer who is not the author accepts the blocking $rule finding. GitLab records who added it."
 done
 
@@ -209,6 +209,9 @@ echo "== CI variables"
 get "projects/$pid/variables?per_page=100" > "$tmp/vars.json" 2>/dev/null || echo "[]" > "$tmp/vars.json"
 static="$(json "$tmp/vars.json" '[v["key"] for v in d if v["key"] in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN")]')"
 if [ "$static" = "[]" ]; then ok "no static AWS keys in CI variables"; else problem "static AWS keys in CI variables: $static. Use the OIDC roles instead and delete them."; fi
+# A database login belongs to one protected environment. Then only its approved deploy job can read it (HS-306).
+loose="$(json "$tmp/vars.json" '[v["key"] for v in d if __import__("re").search(r"(?i)database|(^|_)(db|pg|postgres|mysql|mongo|redis)", v["key"]) and not (v.get("protected") and v.get("environment_scope", "*") != "*")]')"
+if [ "$loose" = "[]" ]; then ok "no database login that other jobs can read"; else problem "every pipeline can read these database variables: $loose. Protect them and limit each to one environment."; fi
 
 echo
 if [ "$problems" -eq 0 ]; then echo "All checks passed for $project."; else echo "$problems check(s) need a person to fix them."; fi
