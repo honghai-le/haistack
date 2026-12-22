@@ -24,6 +24,10 @@
     {"name": "type::chore", "set_by": "anyone", "path": "short", "color": "#868686", "description": "Upkeep with no change in behavior. Short path, unless a person asks for a spec or a design."},
     {"name": "type::spike", "set_by": "anyone", "path": "full", "color": "#c17d10", "description": "Research. The result is a document, not production code."}
   ],
+  "tasks": [
+    {"name": "task::test-cases", "set_by": "anyone", "color": "#1068bf", "title": "Test cases for", "needs": "phase::analyze", "before": "phase::qa", "not_for": ["type::spike"], "rule": "HS-402", "description": "Side task: test cases from the approved spec. Runs next to design and development."},
+    {"name": "task::acceptance-checks", "set_by": "anyone", "color": "#1068bf", "title": "Acceptance checks for", "needs": "phase::analyze", "before": "phase::release", "not_for": ["type::spike"], "description": "Side task: what the customer tries on staging before the release."}
+  ],
   "approved_status": "status::approved",
   "waiting_status": "status::in-review",
   "gates": [
@@ -35,6 +39,7 @@
     {"when": "approved", "status": "status::todo"},
     {"when": "mr_ready", "phase": "phase::qa", "status": "status::in-progress"},
     {"when": "mr_passed", "phase": "phase::review", "status": "status::in-review"},
-    {"when": "mr_merged", "phase": "phase::release", "status": "status::in-review"}
+    {"when": "mr_merged", "phase": "phase::release", "status": "status::in-review"},
+    {"when": "task_old", "status": "status::todo"}
   ]
 }

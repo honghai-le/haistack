@@ -17,6 +17,11 @@ There are two paths. Small types of work (path "short") need no approval in the 
 a gate marks "full_path_only", unless a person put the card in that phase or the change
 touches a critical file.
 
+The stages are a graph, not a chain. A side task (test cases, acceptance checks) is its own
+small issue, called "Test cases for #5". It can start as soon as the phase it "needs" is
+approved, next to design and development, and it must be ready "before" a later phase. When
+that phase gets a new approval, what was written earlier is old.
+
 Standard library only.
 """
 from __future__ import annotations
@@ -25,13 +30,18 @@ import itertools
 import json
 import os
 import re
+from datetime import datetime
 from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 LABELS = os.path.join(ROOT, "rulebook", "labels.json")
 OVERRIDE_PREFIX = "haistack-override-"
 KINDS = ("phases", "statuses", "types")
-MOVES = ("approved", "mr_ready", "mr_passed", "mr_merged")
+MOVES = ("approved", "mr_ready", "mr_passed", "mr_merged", "task_old")
+MOVES_WITHOUT_PHASE = ("approved", "task_old")
+# The states of a side task.
+NOT_NEEDED, TOO_EARLY, MISSING, IN_PROGRESS, OLD, READY = (
+    "not needed", "too early", "missing", "in progress", "old", "ready")
 
 
 class BoardError(Exception):
@@ -41,6 +51,7 @@ class BoardError(Exception):
 class Approval(NamedTuple):
     who: str
     step: int
+    at: str = ""
 
 
 class History:
@@ -56,22 +67,29 @@ def scope(label: str) -> str:
     return label.rpartition("::")[0] + "::"
 
 
+def parse_time(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
 class Board:
     def __init__(self, data: Dict[str, Any]) -> None:
         self.data = data
         problems = self._problems(data)
         if problems:
             raise BoardError("label file problems:\n  " + "\n  ".join(problems))
-        self.labels: List[Dict[str, Any]] = [entry for kind in KINDS for entry in data[kind]]
+        self.tasks: List[Dict[str, Any]] = data.get("tasks") or []
+        self.labels: List[Dict[str, Any]] = [entry for kind in KINDS for entry in data[kind]] + self.tasks
         self.names = [entry["name"] for entry in self.labels]
         self.phases = [entry["name"] for entry in data["phases"]]
         self.types = {entry["name"]: entry for entry in data["types"]}
-        self.scopes = tuple(scope(data[kind][0]["name"]) for kind in KINDS)
+        self.scopes = tuple(scope(kind[0]["name"]) for kind in [data[k] for k in KINDS] + [self.tasks] if kind)
         self.approved: str = data["approved_status"]
         self.waiting: str = data["waiting_status"]
         self.gates: List[Dict[str, Any]] = data["gates"]
         self.moves: Dict[str, Dict[str, Any]] = {m["when"]: m for m in data.get("moves") or []}
         self.person_only = [entry["name"] for entry in self.labels if entry["set_by"] == "person"]
+        # A side task with one of these statuses is written: it waits for a reader, or a person already said yes.
+        self.written = {self.waiting} | {entry["name"] for entry in data["statuses"] if entry["set_by"] == "person"}
 
     @staticmethod
     def _problems(data: Dict[str, Any]) -> List[str]:
@@ -79,9 +97,9 @@ class Board:
         if data.get("schema") != 1:
             return ["schema must be 1"]
         seen: Set[str] = set()
-        for kind in KINDS:
+        for kind in KINDS + ("tasks",):
             entries = data.get(kind) or []
-            if not entries:
+            if not entries and kind != "tasks":
                 out.append("%s: must not be empty" % kind)
             for entry in entries:
                 name = entry.get("name") or ""
@@ -113,8 +131,18 @@ class Board:
         for gate in gates:
             if gate.get("phase") not in phases or not gate.get("id") or not gate.get("title"):
                 out.append("gate %s: needs an id, a title and one of the phases" % gate.get("id"))
+        for task in data.get("tasks") or []:
+            name, needs, before = task.get("name"), task.get("needs"), task.get("before")
+            if not str(task.get("title") or "").strip():
+                out.append("%s: needs a title, the text before the number of the card" % name)
+            if needs not in [g.get("phase") for g in gates]:
+                out.append("%s: needs must be a phase that a person approves (one of the gates)" % name)
+            elif before not in phases or phases.index(before) <= phases.index(needs):
+                out.append("%s: before must be a phase after %s" % (name, needs))
+            if not set(task.get("not_for") or []) <= {e.get("name") for e in data.get("types") or []}:
+                out.append("%s: not_for must list names of types" % name)
         for move in data.get("moves") or []:
-            if move.get("when") not in MOVES or (move.get("when") != "approved" and move.get("phase") not in phases):
+            if move.get("when") not in MOVES or (move.get("when") not in MOVES_WITHOUT_PHASE and move.get("phase") not in phases):
                 out.append("move %s: when must be one of %s, with one of the phases" % (move.get("when"), ", ".join(MOVES)))
             if statuses.get(move.get("status")) != "anyone":
                 out.append("move %s: status must be a status that is not a person's decision" % move.get("when"))
@@ -143,7 +171,7 @@ class Board:
             added = {name for _, _, _, action, name in changes if action == "add"}
             removed = {name for _, _, _, action, name in changes if action == "remove"}
             for name in added & set(self.types):
-                h.types[name] = Approval("" if is_ai else who, step)
+                h.types[name] = Approval("" if is_ai else who, step, changes[0][0])
             moved = [p for p in self.phases if p in added]
             if moved:
                 phase = moved[-1]
@@ -159,7 +187,7 @@ class Board:
                 if is_ai:
                     h.reasons[phase] = "%s was set by the AI account @%s, which does not count" % (self.approved, who)
                 else:
-                    h.approvals[phase] = Approval(who, step)
+                    h.approvals[phase] = Approval(who, step, changes[0][0])
             elif self.approved in removed and not moved and phase and h.approvals.pop(phase, None):
                 h.reasons[phase] = ("@%s took %s off while the card was still in %s. To move a card on, change the "
                                     "phase first, or both in one edit" % (who, self.approved, phase))
@@ -206,6 +234,33 @@ class Board:
                     missing.append("%s: %s" % (what, h.reasons.get(phase) or "no person set %s while the card was in %s"
                                                % (self.approved, phase)))
         return done, missing
+
+    # --------------------------------------------------------------- side tasks
+
+    def card_of(self, task: Dict[str, Any], title: str) -> Optional[int]:
+        """The number of the card that this side task belongs to: "Test cases for #5: Login" -> 5."""
+        m = re.match(r"(?i)\s*%s\s+#(\d+)\b" % r"\s+".join(re.escape(w) for w in task["title"].split()), title or "")
+        return int(m.group(1)) if m else None
+
+    def task_state(self, task: Dict[str, Any], h: History, labels: Sequence[str], task_labels: Optional[Sequence[str]],
+                   task_events: Sequence[Dict[str, Any]]) -> str:
+        """Can this side task start, and is what it says still true? ``h`` and ``labels`` belong to the card.
+
+        Only the times that GitLab recorded count: written after the last approval, or not.
+        """
+        if set(task.get("not_for") or []) & set(labels):
+            return NOT_NEEDED
+        approval = h.approvals.get(task["needs"])
+        if not approval:
+            return NOT_NEEDED if self.short_path(h, labels, task["needs"]) else TOO_EARLY
+        if task_labels is None:
+            return MISSING
+        now = self.written & set(task_labels)
+        times = [str(e.get("created_at") or "") for e in task_events
+                 if e.get("action") == "add" and ((e.get("label") or {}).get("name") or "") in now]
+        if not times:
+            return IN_PROGRESS
+        return OLD if max(map(parse_time, times)) < parse_time(approval.at) else READY
 
 
 def load(path: Optional[str] = None) -> Board:

@@ -31,8 +31,8 @@ Read in December 2026. The [sources](#sources) are at the end. What a company do
 | | | Each stage ends with a written result that a person accepted, and that result starts the next stage | Anthropic | Yes: G1 to G3, checked in CI |
 | **3 Build** | An approved design (short path: an accepted issue) | Write the tests as their own step and see them fail, then write the code | OpenAI | Yes: HS-402 |
 | | | Keep each change small, so that it is easy to review | Meta | A warning only: HS-405 |
-| **4 Test** | To write test cases: the acceptance criteria. To run them: the code | Let AI write tests in another session than the code, so that it does not test its own mistakes | OpenAI | **Partly:** `qa` runs apart and lists missing cases. It writes them only when a person asks |
-| | | Make tests for the lines that changed, to catch a bug before the merge | Meta | **Partly:** the same |
+| **4 Test** | To write test cases: the acceptance criteria. To run them: the code | Let AI write tests in another session than the code, so that it does not test its own mistakes | OpenAI | **Mostly:** another session writes the test cases from the approved spec. The session that writes the code also writes the test code |
+| | | Make tests for the lines that changed, to catch a bug before the merge | Meta | **Partly:** `qa` lists cases that nobody thought of, for a person to decide |
 | **5 Review** | Passed checks | AI reviews first. A person owns the last review and the merge | OpenAI | Yes: GitLab Duo (optional), G4 |
 | | | The reviewer is never the author | Microsoft | Yes: G4 |
 | | | Measure how long a change waits for review, and also check that people still read it | Meta | **Partly:** the weekly report shows the waiting time only |
@@ -57,14 +57,16 @@ and machines do the first review. Meta's way depends on its own risk model. A sm
 ## What none of them describes
 
 **User acceptance testing.** None of the pages we read has it as a stage. Many companies need it, for example when a customer signs
-for the result. Then do it on the staging environment, after stage 5 and before the production release, and let the person who
+for the result. haistack writes the acceptance checks early, from the approved spec ([lifecycle.md](lifecycle.md#a-graph-not-a-chain)).
+A person tries them on the staging environment, after stage 5 and before the production release. Let the person who
 signs be an approver of that environment in GitLab (your GitLab tier must have deployment approvals).
 
 ## What haistack should build next
 
 1. **Release in steps**, with a health check after each step and an automatic way back. Microsoft and Meta both do it, and haistack has
    nothing for it yet. It depends on where you host, so the first version should be an example for one common host.
-2. **Tests from a second session.** Let `qa` write the missing tests from the acceptance criteria, without a separate request.
+2. **Test code from a second session.** Another session already writes the test *cases*. It could also write the test *code*, so that the
+   code and its tests never come from the same place.
 
 Each one is a decision of the harness owners (G6). Which one comes first depends on your bottleneck: [bottleneck.md](bottleneck.md).
 

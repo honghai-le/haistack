@@ -3,6 +3,7 @@ import io
 import os
 import sys
 import unittest
+import urllib.parse
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -36,8 +37,9 @@ class FakeGitLab:
         self.writes: List[Any] = []
         self.me = "flow-bot"
 
-    def card(self, iid: int, labels: List[str], events: Any = (), closed_at: Optional[str] = None, mrs: Any = ()) -> None:
-        self.cards.append({"iid": iid, "project_id": 42, "labels": labels, "references": {"full": "group/app#%d" % iid},
+    def card(self, iid: int, labels: List[str], events: Any = (), closed_at: Optional[str] = None, mrs: Any = (),
+             title: str = "Login limit") -> None:
+        self.cards.append({"iid": iid, "title": title, "project_id": 42, "labels": labels, "references": {"full": "group/app#%d" % iid},
                            "state": "closed" if closed_at else "opened", "closed_at": closed_at})
         self.events[iid], self.related[iid] = list(events), list(mrs)
 
@@ -48,6 +50,8 @@ class FakeGitLab:
             return [c for c in self.cards if "state=" + c["state"] in path]
         if path.startswith("groups/top/merge_requests?"):
             return self.merged
+        if path.startswith("projects/42/issues?"):
+            return [c for c in self.cards if any("labels=" + urllib.parse.quote(l) in path for l in c["labels"])]
         iid = int(path.split("/")[3])
         found = self.events[iid] if "resource_label_events" in path else self.related[iid]
         if isinstance(found, Exception):
@@ -121,6 +125,24 @@ class MoveTest(unittest.TestCase):
                 self.move()
                 self.assertEqual([w[1] for w in self.gitlab.writes], [target] if target else [])
 
+    def test_test_cases_go_back_to_todo_when_the_spec_changed(self) -> None:
+        card = Card().to_develop()
+        self.gitlab.card(5, ["phase::develop", "status::in-progress", "type::feature"], card.events)
+        written = [event("status::in-review", "ai-bot", "2026-01-01T00:30:00.000Z")]
+        labels = ["task::test-cases", "status::in-review", "team"]
+        self.gitlab.card(6, labels, written, title="Test cases for #5: Login limit")
+        self.gitlab.card(7, labels, written, title="Test cases for #99")  # no such open card
+        self.gitlab.card(8, ["task::test-cases", "status::todo"], title="Test cases for #5")
+        self.move()
+        self.assertEqual(self.gitlab.writes, [])
+        for label, who, when in (("phase::analyze", "lead", "2026-01-02T00:00:00.000Z"),
+                                 ("status::approved", "lead", "2026-01-02T01:00:00.000Z"),
+                                 ("phase::develop", "lead", "2026-01-02T02:00:00.000Z")):
+            self.gitlab.events[5].append(event(label, who, when))
+        out = self.move()
+        self.assertEqual(self.gitlab.writes, [(6, ["status::todo"], ["status::in-review"])])
+        self.assertIn("old group/app#6", out)
+
     def test_refuses_to_run_when_its_labels_could_count(self) -> None:
         self.gitlab.me = "Somebody"
         self.gitlab.card(5, ["phase::develop"], mrs=[merge_request(1)])
@@ -177,6 +199,20 @@ class ReportTest(unittest.TestCase):
         self.assertIn("**Speed:** 3.0 days from accepted to closed (median of 1 cards)", text)
         self.assertIn("**Quality:** 1 of 4 merged merge requests were reverts (25%)", text)
         self.assertEqual(self.gitlab.writes, [])
+
+    def test_says_what_can_start_next_to_the_main_work(self) -> None:
+        self.gitlab.card(5, ["phase::design", "status::in-progress", "type::feature"], Card().to_design().events)
+        self.gitlab.card(6, ["phase::develop", "type::feature"], Card().to_develop().events)
+        self.gitlab.card(7, ["task::test-cases", "status::in-review"], [event("status::in-review", "ai-bot", "2026-01-02T00:00:00Z")],
+                         title="Test cases for #6")
+        bug = Card().edit("po", "phase::intake", "type::bug").approve("po").move("po", "phase::intake", "phase::develop")
+        self.gitlab.card(8, ["phase::develop", "type::bug"], bug.events)
+        text = self.report()
+        part = text[text.index("## Can start now"):text.index("## Where the time goes")]
+        self.assertIn("| group/app#5 | Test cases for #5 | not started |", part)
+        self.assertIn("| group/app#5 | Acceptance checks for #5 | not started |", part)
+        self.assertIn("| group/app#6 | Acceptance checks for #6 | not started |", part)
+        self.assertEqual(part.count("not started"), 3)
 
     def test_a_few_minutes_are_not_a_bottleneck(self) -> None:
         self.gitlab.card(5, ["phase::intake", "status::in-review"], [
