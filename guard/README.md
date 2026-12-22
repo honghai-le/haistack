@@ -22,7 +22,7 @@ For every tool call, the guard returns `allow`, `ask` (a human confirms in the t
 | Human decisions (HS-001) | `git push origin main`, `glab mr merge`, `glab mr approve`, `gh pr merge`, GitLab quick actions such as `/merge` or `/approve` in comments and descriptions, setting a board label that only people may set (`status::approved`, `status::done`, a phase after intake) or `haistack-override-*`, creating, renaming or deleting labels, GitLab text the guard cannot read (`$(...)`, variables, backticks inside double quotes, `--fill`) | `git push origin <feature branch>`, a draft MR, a comment |
 | Harness files (HS-003) | writes to `.gitlab-ci.yml`, `.gitlab/**`, `CODEOWNERS`, `.claude/**`, `.kiro/**`, `.mcp.json`, git hooks, shell rc files | writes to `AGENTS.md`, `CLAUDE.md` |
 | MCP (HS-301, HS-302) | unknown MCP servers, merge/approve/delete/settings tools, a non-draft MR | comments, branches, draft MRs |
-| Infrastructure (HS-304) | `cdk deploy`, `cdk destroy`, `terraform apply`, AWS write APIs, `kubectl delete` | production AWS profiles, production Datadog queries (HS-303) |
+| Infrastructure (HS-304) | `cdk deploy`, `cdk destroy`, `terraform apply`, AWS write APIs, `kubectl delete` | production AWS profiles, MCP calls that name production, on servers you add (HS-303) |
 | Bypass (HS-503) | `--no-verify`, `git -c core.hooksPath=…`, encoded PowerShell, `base64 -d \| sh`, touching the guard | `eval` |
 | Destruction (HS-406) | `git push --force`, branch delete pushes | `rm -rf` on wide targets, `git reset --hard`, `git clean -f` |
 
@@ -53,7 +53,7 @@ Every decision is written to `<home>/audit/YYYY-MM-DD.jsonl`. Each record holds 
 haistack-guard audit verify
 ```
 
-Records hold hashes and short redacted previews, not full prompts (`audit.store_prompt_text` is `false`). The files are shipped to an S3 bucket with Object Lock in compliance mode for five years; see [`scripts/aws/ship-audit.sh`](../scripts/aws/ship-audit.sh) and [docs/audit.md](../docs/audit.md).
+Records hold hashes and short redacted previews, not full prompts (`audit.store_prompt_text` is `false`). The files are shipped to an S3 bucket with Object Lock in compliance mode, for the retention you choose; see [`scripts/aws/ship-audit.sh`](../scripts/aws/ship-audit.sh) and [docs/audit.md](../docs/audit.md).
 
 ## MCP proxy
 

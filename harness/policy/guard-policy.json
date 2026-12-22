@@ -1080,7 +1080,6 @@
       "code.claude.com",
       "docs.anthropic.com",
       "kiro.dev",
-      "docs.datadoghq.com",
       "developer.mozilla.org",
       "docs.python.org",
       "nodejs.org",
@@ -1184,71 +1183,6 @@
             "reason": "These labels are human decisions: phase::analyze, phase::design, phase::develop, phase::qa, phase::review, phase::release, status::approved, status::done, haistack-override-*. A person sets them in GitLab, so GitLab records who decided. You may set the other board labels after the user confirms.",
             "generated_from": "rulebook/labels.json"
           }
-        ]
-      },
-      "datadog": {
-        "description": "Datadog. Read logs, metrics, monitors, traces and incidents. Never write.",
-        "untrusted_output": true,
-        "deny": [
-          "*write*",
-          "*create*",
-          "*update*",
-          "*delete*",
-          "*mute*",
-          "*unmute*",
-          "*resolve*",
-          "*edit*",
-          "*execute*",
-          "*schedule*",
-          "*cancel*",
-          "*trigger*"
-        ],
-        "ask": [],
-        "allow": [
-          "search_*",
-          "get_*",
-          "list_*",
-          "query_*",
-          "analyze_*",
-          "aggregate_*"
-        ],
-        "arg_rules": [
-          {
-            "tools": [
-              "*"
-            ],
-            "any_string_matches": "(?i)\\benv:(prod|production|prd)\\b",
-            "decision": "ask",
-            "rule_id": "HS-303",
-            "severity": "low",
-            "reason": "This query reads production data. The user must confirm the scope."
-          }
-        ]
-      },
-      "senju": {
-        "description": "Job and operations system (read-only wrapper). Read job status, schedules, history and dependencies.",
-        "untrusted_output": true,
-        "deny": [
-          "run_*",
-          "rerun_*",
-          "start_*",
-          "stop_*",
-          "hold_*",
-          "release_*",
-          "cancel_*",
-          "kill_*",
-          "force_*",
-          "update_*",
-          "delete_*",
-          "create_*",
-          "skip_*"
-        ],
-        "ask": [],
-        "allow": [
-          "get_*",
-          "list_*",
-          "search_*",
-          "describe_*"
         ]
       },
       "code": {

@@ -1,17 +1,17 @@
 # Rollout
 
-Start small, measure, and widen only when the numbers say so. Each phase ends with a decision
+Start with **one team and its worst bottleneck**. Measure, fix it, then take the next one. Widen only when the numbers say so. Each phase ends with a decision
 by the harness owners and security, written down.
 
 ## Phase 0: test account (1 to 2 weeks)
 
-- Deploy `infra/` with `"trial": true` (governance mode, short retention) in a sandbox account.
+- Deploy `infra/` with `"trial": true` (governance mode) and a small `retentionDays` in a sandbox account.
 - Check in that account: the guardrail blocks a prompt attack; IAM denies a model call without
   the guardrail; the kill switch stops Claude Code and Kiro within a minute; the tamper rules and
   alarms fire; the responder writes alert records; `ship-audit.sh` and the CloudWatch agent work.
 - Run the guard test suite on your runner image, and the Kiro hook test from
   `harness/kiro/README.md` with your Kiro version.
-- Pin your MCP servers (`haistack-guard mcp-pin`) and review the tool lists.
+- Connect the tools your team uses (`tools/add_mcp.py`), review the tool lists and pin them (`haistack-guard mcp-pin`).
 - Put the label names of your GitLab board into haistack ([board.md](board.md)), before anything is
   installed: the guard policy and the CI checks are built from them.
 
@@ -20,10 +20,15 @@ than 15 minutes.
 
 ## Phase 1: shadow (2 to 4 weeks, one team)
 
-- Deploy `infra/` in the real account with compliance mode. From now on records are kept for
-  five years: decide `--text yes|no` for Bedrock logging first.
+- Choose `retentionDays` with the people who know your laws and contracts, and decide `--text yes|no` for Bedrock logging.
+  Then deploy `infra/` in the real account. In compliance mode nobody can delete a record earlier, so decide first
+  ([audit.md](audit.md#how-long-to-keep-records)).
 - Install the guard in **all** places AI runs: the team's workstations and one dedicated shell
   runner. Turn on GitLab settings with `harden-project.sh` for the team's repositories.
+- Set `issue_check: warn` in the `verify` component: a missing approval shows as a warning and does not block.
+- List the critical files of each repository under `critical_paths` in `.ai-policy.json`.
+- Schedule the `flow` report ([board.md](board.md#let-the-cards-move-themselves)). It gives you the numbers **before** the change,
+  and your first bottleneck.
 - AI works on internal, low-risk repositories only. People review everything as usual.
 - Measure: guard denies per day (false positives), guardrail interventions, review time, MR
   rejection rate, failure records.
@@ -33,6 +38,7 @@ Exit: false positives fall week over week; no SEV1 or SEV2; the team wants to co
 ## Phase 2: pilot (1 to 3 months, two or three teams)
 
 - Add the security policies (pipeline execution policy, approval policy) to the group.
+- Set `issue_check: required`, and let the `flow` job move the cards.
 - Turn on the full lifecycle: intake in GitLab, specs and designs in Kiro, design reviews by people,
   build in Claude Code, Duo review, release through the pipeline with `cdk diff` and manual deploy.
 - Hold the lab review every two weeks. Expect most changes to be guard policy tuning, skill text
@@ -57,5 +63,6 @@ works with the pilot teams; the cost per merged MR is acceptable.
 | Injection detections and tainted sessions | Attack pressure |
 | Guardrail interventions | Model-level attacks and secrets in prompts |
 | AI MRs: opened, merged, rejected, reverted | Quality |
-| Time in each gate | Where people wait |
+| Time waiting in each phase (`flow` report) | The bottleneck: fix this first |
+| Accepted to closed, and reverted MRs (`flow` report) | Speed and quality. Read them together: faster with more reverts is not better |
 | Failure records per category | What to fix next |

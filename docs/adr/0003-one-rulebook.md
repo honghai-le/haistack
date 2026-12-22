@@ -18,6 +18,6 @@ rule ids, and tests check that every id it uses exists.
 
 ## Consequences
 
-- A rule change is one MR, reviewed once (gate G8).
+- A rule change is one MR, reviewed once (gate G6).
 - Every audit record and every block message names the rule, so people can look it up.
 - Tool-specific details (hook formats, MCP settings) stay in `harness/<tool>/`.

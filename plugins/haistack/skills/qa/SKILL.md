@@ -1,12 +1,12 @@
 ---
 name: qa
-description: haistack stage 5. Check an MR against its acceptance criteria, look for weakened tests and missing cases, and post a QA report for a human QA sign-off (gate G5).
+description: haistack stage 5. Check an MR against its acceptance criteria, look for weakened tests and missing cases, and post a QA report that the code owners read before they merge.
 disable-model-invocation: true
 ---
 
-# QA (stage 5, gate G5)
+# QA (stage 5)
 
-Goal: an honest QA report. A human QA engineer signs off by approving the MR in the QA approval rule.
+Goal: an honest QA report, so that the code owners do not have to collect the evidence themselves. CI runs the checks; nobody has to approve this stage.
 
 ## Steps
 
@@ -15,9 +15,9 @@ Goal: an honest QA report. A human QA engineer signs off by approving the MR in 
 3. **Trace each acceptance criterion** to a test. Open the test and check that it asserts the behavior, not only that code runs (HS-402). Mark each AC as covered, partly covered or not covered.
 4. **Look for weakened checks (HS-404):** skipped or deleted tests, `.only`, new lint or type suppressions, lowered coverage thresholds, `allow_failure` in CI.
 5. **Think of missing cases:** empty and very large input, errors from dependencies, time zones, concurrency, permissions, and the cases in the issue's risk section. Write a test for a missing case only if the user asks; otherwise list it.
-6. **Check non-production behavior if the change needs it:** staging logs or metrics through the Datadog MCP, with a short time range.
-7. **Post the QA report** as an MR comment after the user confirms, with an AC table and a decision packet ("Sign off QA for this MR?").
+6. **Check non-production behavior if the change needs it:** staging logs or metrics, if your team connected an MCP server for them, with a short time range.
+7. **Post the QA report** as an MR comment after the user confirms, with an AC table, what is not covered, and your opinion: enough evidence to merge, or not.
 
 ## Stop here
 
-You never approve. The QA approval in GitLab is the sign-off, and GitLab records who gave it.
+You never approve. The code owners read the report and decide about the merge (gate G4). A failed CI check can be accepted only by a person who is not the MR author, with an override label.

@@ -4,7 +4,7 @@ One CDK stack, `Haistack`, with:
 
 | Part | File | What |
 | --- | --- | --- |
-| Audit store | `lib/audit-store.ts` | Audit bucket and trail bucket with S3 Object Lock (compliance, 1827 days), KMS, TLS only; a multi-region CloudTrail with file validation; log groups for guard events and Bedrock invocations; the guard writer policy |
+| Audit store | `lib/audit-store.ts` | Audit bucket and trail bucket with S3 Object Lock (compliance mode, for the time you choose), KMS, TLS only; a multi-region CloudTrail with file validation; log groups for guard events and Bedrock invocations; the guard writer policy |
 | Model access | `lib/model-access.ts` | Bedrock guardrail (prompt attacks, credentials); invoke policy that allows model calls only with the guardrail; kill-switch policy; operator role |
 | Alerting | `lib/alerting.ts`, `lambda/responder/` | Topics, tamper rules, metric filters, alarms, the responder Lambda |
 | GitLab OIDC | `lib/gitlab-oidc.ts` | OIDC provider; per application a read-only plan role (`cdk diff`, any branch) and a deploy role (protected branch only); the decision-export role |
@@ -14,15 +14,16 @@ See `docs/audit.md`, `docs/alerting.md` and `docs/adr/` for the reasons.
 
 ## Configure
 
-Edit the `haistack` object in `cdk.json` (or pass `-c haistack='{...}'`):
+Edit the `haistack` object in `cdk.json`. **You must choose `retentionDays`**: `cdk synth` fails until you do.
+Ask the people who know your laws, contracts and budget (see [docs/audit.md](../docs/audit.md#how-long-to-keep-records)).
+
 
 | Field | Default | Notes |
 | --- | --- | --- |
 | `name` | `haistack` | Prefix for every resource name |
-| `retentionDays` | `1827` | At least 1827 outside a trial |
-| `objectLockMode` | `COMPLIANCE` | `GOVERNANCE` only with `trial: true` |
-| `trial` | `false` | For a sandbox account only: allows short retention in governance mode |
-| `deleteAfterDays` | `0` | `0` keeps records forever; otherwise at least the retention |
+| `retentionDays` | none, you choose | Nobody can delete a record before this many days |
+| `trial` | `false` | `true` only for a test account: records can still be removed by people with the right permission (governance mode) |
+| `deleteAfterDays` | `0` | Delete records after this many days, at least `retentionDays`. `0`: never delete them automatically |
 | `alertEmails` | `[]` | Each address must confirm the SNS subscription |
 | `trail.create` | `true` | Set `false` and `trail.logGroupName` to use your organization trail's log group |
 | `gitlab.url` | | Your GitLab, https, for example `https://gitlab.example.com` |

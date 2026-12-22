@@ -123,7 +123,11 @@ jobs:
         env:
           CDK_DEFAULT_ACCOUNT: "111111111111"
           CDK_DEFAULT_REGION: eu-west-1
-        run: npx cdk synth --quiet
+        run: |
+          # cdk.json holds no retention time on purpose: whoever uses haistack must choose it.
+          if npx cdk synth --quiet; then echo "synth must fail until retentionDays is chosen"; exit 1; fi
+          sed -i 's/"retentionDays": null/"retentionDays": 365/' cdk.json
+          npx cdk synth --quiet
       - name: Responder tests
         run: python3 -m unittest discover -s lambda/responder
 

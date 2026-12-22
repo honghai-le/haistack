@@ -8,7 +8,9 @@ The checks are deterministic. They do not ask a model anything.
                         [--labels labels.json] [--report haistack-mr-report.json]
 
 The linked issue must show that people accepted it, approved its spec and approved
-its design (HS-005). board.py reads that from the label events of the issue.
+its design (HS-005). board.py reads that from the label events of the issue. Bugs and
+chores need only the first one, unless the MR changes a file that matches
+``critical_paths`` in the repository's .ai-policy.json.
 
 Exit codes: 0 pass, 1 a blocking rule failed, 3 only warnings (the CI job
 uses ``allow_failure: exit_codes: [3]`` so warnings show without blocking).
@@ -47,6 +49,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import board  # noqa: E402
 
 EXIT_OK, EXIT_BLOCK, EXIT_WARN = 0, 1, 3
+REPO_POLICY = ".ai-policy.json"
 MAX_PAGES = 50
 AI_LABEL = "haistack::ai-assisted"
 OVERRIDE_PREFIX = board.OVERRIDE_PREFIX
@@ -183,6 +186,16 @@ def read_change(cwd: str, base: str, head: str) -> Change:
 
 def matches(path: str, patterns: Sequence[str]) -> bool:
     return any(glob_match(p, path) for p in patterns)
+
+
+def critical_files(ch: Change, cwd: str, base: str) -> List[str]:
+    """Changed files the team marked as critical. The list comes from the target branch, so an MR cannot shorten it."""
+    if not git(["ls-tree", "--name-only", base, "--", REPO_POLICY], cwd).strip():
+        return []
+    patterns = json.loads(git(["show", "%s:%s" % (base, REPO_POLICY)], cwd)).get("critical_paths") or []
+    if not isinstance(patterns, list) or not all(isinstance(p, str) for p in patterns):
+        raise ValueError("critical_paths in %s must be a list of paths" % REPO_POLICY)
+    return sorted(p for p in ch.status if matches(p, patterns))
 
 
 # --------------------------------------------------------------------------- checks
@@ -348,6 +361,9 @@ def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Opt
         else:
             kanban = labels_file or board.load()
             author = ((mr.get("author") or {}).get("username") or "")
+            critical = critical_files(ch, cwd, base)
+            if critical:
+                notes.append("critical files changed, so the spec and the design need an approval: " + ", ".join(critical[:10]))
             approved, missing = [], []
             for proj, issue_iid in refs:
                 try:
@@ -356,7 +372,7 @@ def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Opt
                     notes.append("could not read issue %s#%s: %s" % (proj, issue_iid, exc))
                     continue
                 events = api.get("projects/%s/issues/%s/resource_label_events?per_page=100" % (project_ref(proj), issue_iid))
-                done, todo = kanban.check(events, issue.get("labels") or [], ai_accounts, author)
+                done, todo = kanban.check(events, issue.get("labels") or [], ai_accounts, author, bool(critical))
                 if todo:
                     missing += ["%s#%s %s" % (proj, issue_iid, t) for t in todo]
                 else:

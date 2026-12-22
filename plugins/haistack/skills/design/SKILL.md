@@ -21,7 +21,7 @@ Goal: a design that a reviewer can approve, change or reject before anybody writ
 3. **Write the design** in `design.md` (Kiro: `.kiro/specs/<issue>-<short-name>/`; Claude Code: an issue comment with the same sections, or a file on the work branch if the repository keeps specs in Git):
    - a Mermaid diagram of the parts and the data that flows between them;
    - files, modules, APIs and data that change, and who else uses them;
-   - security and data: who may do what, which data class moves where, secrets, new entry points (HS-101 to HS-105);
+   - security: every new entry point, permission, secret and data flow. For each one: who may use it, which data class moves, what an attacker could do with it, and what stops them (HS-101 to HS-105);
    - infrastructure: CDK constructs, permissions, network, a rough monthly cost (HS-304). Run `cdk synth` or `cdk diff` only, never deploy;
    - what happens when a dependency is slow, down or returns bad data;
    - rollout, checks after release, rollback, and the backout of each migration (HS-602, HS-603).
@@ -34,7 +34,7 @@ Goal: a design that a reviewer can approve, change or reject before anybody writ
 
 A person reviews the design: an architect or the tech lead, and never the person who opens the merge request. A security reviewer joins when the risk is high, the data is `confidential`, or the design changes permissions, network access or sign-in.
 
-- **Approved:** the reviewer sets `status::approved`, then moves the card to `phase::develop`.
+- **Approved:** the reviewer sets `status::approved`. The card then goes to `phase::develop`.
 - **Changes needed:** the reviewer comments and sets `status::in-progress`. Update the design and post what changed.
 - **Wrong problem:** the reviewer moves the card back to `phase::analyze`.
 

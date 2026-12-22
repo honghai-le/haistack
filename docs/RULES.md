@@ -36,7 +36,7 @@ The *enforced by* column says which layer makes the rule hold. Text an agent rea
 | [HS-404](#hs-404) | Do not weaken checks | block | ci, duo-review |
 | [HS-405](#hs-405) | Small, single-purpose MRs | warn | duo-review |
 | [HS-406](#hs-406) | Do not destroy work | block | guard |
-| [HS-501](#hs-501) | Log every AI action for five years | block | guard, aws |
+| [HS-501](#hs-501) | Log every AI action | block | guard, aws |
 | [HS-502](#hs-502) | Logs hold no secrets | block | guard, mcp-proxy |
 | [HS-503](#hs-503) | Do not bypass the harness | block | guard, managed-settings |
 | [HS-601](#hs-601) | Release only through the pipeline with human approval | block | gitlab, aws, guard |
@@ -118,7 +118,7 @@ Enforced by: GitLab CI verify component; GitLab Duo code review instructions.
 
 What the agent is told:
 
-> Write production code only after a person accepted the issue, approved the spec and approved the design. Small issue types (bugs and chores by default) can skip the design review, unless a person moved the card to the design phase. If the code has to differ from the approved design, stop and tell the user: the design goes back to review.
+> Write production code only after a person accepted the issue, approved the spec and approved the design. Small issue types (bugs and chores by default) need only the accepted issue, unless a person moved the card to the analyze or design phase, or the change touches a file under `critical_paths` in `.ai-policy.json`. If the code has to differ from the approved design, stop and tell the user: the design goes back to review.
 
 What reviewers check (general files):
 
@@ -354,11 +354,11 @@ Enforced by: haistack-guard hook (Claude Code, Kiro).
 
 ### HS-501
 
-**Log every AI action for five years** (block)
+**Log every AI action** (block)
 
 What the agent is told:
 
-> Everything you do is logged and kept for five years. Do not try to avoid, delete or edit logs.
+> Everything you do is logged, and nobody can delete the log early. Do not try to avoid, delete or edit logs.
 
 Enforced by: haistack-guard hook (Claude Code, Kiro); AWS IAM and Bedrock guardrail.
 

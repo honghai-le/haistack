@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turn on Bedrock model invocation logging into the haistack log group (kept five years).
+# Turn on Bedrock model invocation logging into the haistack log group.
 #
 #   enable-bedrock-logging.sh --text yes|no [--replace] [--stack NAME]
 #

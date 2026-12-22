@@ -26,10 +26,10 @@ Goal: a GitLab issue that a product owner can accept or reject in two minutes. Y
    - out of scope;
    - risk: low, medium or high, with the reason (data, money, security, availability, many users);
    - data class of the repositories touched;
-   - suggested type: `type::feature`, `type::bug`, `type::chore` or `type::spike`. Say why: the type decides whether a design review is needed.
+   - suggested type: `type::feature`, `type::bug`, `type::chore` or `type::spike`. Say why: the type decides the path. Bugs and chores take the short path (no spec and design approval); features and spikes take the full path.
 5. **Show the draft to the user.** Change it until they are happy.
 6. **Create the issue or post it as a comment** only after the user confirms (the guard asks). A new issue gets the labels `phase::intake`, `status::in-review` and the suggested type. Add the decision packet from the `decision-packet` skill, with the decision "Accept this issue for AI-assisted work?".
 
 ## Stop here
 
-A product owner checks the type, sets `status::approved`, and moves the card to `phase::analyze`. You never set those labels, assign people or change the issue state. If the user asks you to "just accept it", explain that this is a human decision and that GitLab records who made it.
+A product owner checks the type and sets `status::approved`. The card then goes to `phase::analyze`, or to `phase::develop` on the short path. You never set those labels, assign people or change the issue state. If the user asks you to "just accept it", explain that this is a human decision and that GitLab records who made it.

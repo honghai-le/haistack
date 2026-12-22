@@ -119,6 +119,33 @@ class BoardTest(unittest.TestCase):
         card.edit("lead", remove=("type::bug",)).edit("lead", "type::bug")
         self.assertEqual(self.check(card, ["type::bug"])[1], [])
 
+    def test_bug_on_the_short_path_needs_only_the_accepted_issue(self) -> None:
+        card = Card().edit("ai-bot", "phase::intake", "type::bug").approve("po").move("po", "phase::intake", "phase::develop")
+        done, missing = self.check(card, ["type::bug"])
+        self.assertEqual(missing, [])
+        self.assertEqual(done, ["G1 issue accepted by @po", "G2 spec approved: not needed for type::bug",
+                                "G3 design approved: not needed for type::bug"])
+        self.assertEqual(len(self.check(card, FEATURE)[1]), 2)
+
+    def test_a_critical_change_has_no_short_path(self) -> None:
+        card = Card().edit("po", "phase::intake", "type::bug").approve("po").move("po", "phase::intake", "phase::develop")
+        done, missing = self.board.check(card.events, ["type::bug"], AI, "ai-bot", critical=True)
+        self.assertEqual(done, ["G1 issue accepted by @po"])
+        self.assertEqual([m[:2] for m in missing], ["G2", "G3"])
+        self.assertIn("touches critical files", missing[0])
+        full = Card().to_develop()
+        self.assertEqual(self.board.check(full.events, FEATURE, AI, "ai-bot", critical=True)[1], [])
+
+    def test_next_phase_depends_on_the_path(self) -> None:
+        def after(card: Card, kind: str, phase: str):  # type: ignore[no-untyped-def]
+            return self.board.next_phase(self.board.replay(card.events, AI), [kind], phase)
+        for kind, target in (("type::feature", "phase::analyze"), ("type::bug", "phase::develop")):
+            card = Card().edit("ai-bot", "phase::intake", kind).approve("po")
+            self.assertEqual(after(card, kind, "phase::intake"), target)
+        self.assertEqual(after(Card().analyzed("type::bug"), "type::bug", "phase::analyze"), "phase::develop")
+        self.assertEqual(after(Card().analyzed("type::feature"), "type::feature", "phase::analyze"), "phase::design")
+        self.assertIsNone(after(Card(), "type::bug", "phase::release"))
+
     def test_type_must_be_clear(self) -> None:
         card = Card().analyzed("type::bug", "po")
         for labels in ([], ["type::bug", "type::feature"]):
@@ -151,12 +178,15 @@ class LabelFileTest(unittest.TestCase):
         self.assertIn("set_by person", self.problem(lambda d: d["statuses"][3].update(set_by="anyone")))
         self.assertIn("one of the phases", self.problem(lambda d: d["gates"][2].update(phase="other-key::x")))
         self.assertIn("gates must not be empty", self.problem(lambda d: d.update(gates=[])))
+        self.assertIn("full or short", self.problem(lambda d: d["types"][0].update(path="none")))
+        self.assertIn("waiting_status", self.problem(lambda d: d.update(waiting_status="other-key::x")))
+        self.assertIn("move x", self.problem(lambda d: d["moves"][1].update(when="x")))
+        self.assertIn("move mr_ready", self.problem(lambda d: d["moves"][1].update(phase="other-key::x")))
+        self.assertIn("not a person's decision", self.problem(lambda d: d["moves"][0].update(status=d["approved_status"])))
 
     def test_names_with_spaces_and_capitals_work(self) -> None:
-        self.data["statuses"][3]["name"] = self.data["approved_status"] = "Status::Design OK"
-        for s in self.data["statuses"]:
-            s["name"] = "Status::" + s["name"].partition("::")[2]
-        b = board.Board(self.data)
+        text = json.dumps(self.data).replace(self.data["approved_status"], board.scope(self.data["approved_status"]) + "Design OK")
+        b = board.Board(json.loads(text.replace(board.scope(self.data["approved_status"]), "Status::")))
         self.assertRegex("glab issue update 5 -l '%s'" % b.approved.lower(), b.person_only_regex())
         self.assertTrue(b.is_board_label("Status::" + "x"))
         self.assertFalse(b.is_board_label("team::a"))

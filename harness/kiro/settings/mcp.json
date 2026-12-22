@@ -2,38 +2,50 @@
   "mcpServers": {
     "gitlab": {
       "command": "/opt/haistack/venv/bin/haistack-guard",
-      "args": ["mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "gitlab",
-               "--pins", "/etc/haistack/mcp-pins.json", "--",
-               "/opt/haistack/mcp/node_modules/.bin/mcp-remote", "https://gitlab.example.com/api/v4/mcp"],
-      "disabled": false,
-      "autoApprove": []
-    },
-    "datadog": {
-      "command": "/opt/haistack/venv/bin/haistack-guard",
-      "args": ["mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "datadog",
-               "--pins", "/etc/haistack/mcp-pins.json", "--",
-               "/opt/haistack/mcp/node_modules/.bin/mcp-remote", "<Datadog MCP server URL for your Datadog site>"],
-      "disabled": false,
-      "autoApprove": []
-    },
-    "senju": {
-      "command": "/opt/haistack/venv/bin/haistack-guard",
-      "args": ["mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "senju",
-               "--pins", "/etc/haistack/mcp-pins.json", "--", "/opt/haistack/mcp/bin/senju-mcp"],
+      "args": [
+        "mcp-proxy",
+        "--policy",
+        "/etc/haistack/guard-policy.json",
+        "--server",
+        "gitlab",
+        "--pins",
+        "/etc/haistack/mcp-pins.json",
+        "--",
+        "/opt/haistack/mcp/node_modules/.bin/mcp-remote",
+        "https://gitlab.example.com/api/v4/mcp"
+      ],
       "disabled": false,
       "autoApprove": []
     },
     "code": {
       "command": "/opt/haistack/venv/bin/haistack-guard",
-      "args": ["mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "code",
-               "--pins", "/etc/haistack/mcp-pins.json", "--", "/opt/haistack/mcp/bin/code-mcp"],
+      "args": [
+        "mcp-proxy",
+        "--policy",
+        "/etc/haistack/guard-policy.json",
+        "--server",
+        "code",
+        "--pins",
+        "/etc/haistack/mcp-pins.json",
+        "--",
+        "/opt/haistack/mcp/bin/code-mcp"
+      ],
       "disabled": false,
       "autoApprove": []
     },
     "knowledge": {
       "command": "/opt/haistack/venv/bin/haistack-guard",
-      "args": ["mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "knowledge",
-               "--pins", "/etc/haistack/mcp-pins.json", "--", "/opt/haistack/mcp/bin/knowledge-mcp"],
+      "args": [
+        "mcp-proxy",
+        "--policy",
+        "/etc/haistack/guard-policy.json",
+        "--server",
+        "knowledge",
+        "--pins",
+        "/etc/haistack/mcp-pins.json",
+        "--",
+        "/opt/haistack/mcp/bin/knowledge-mcp"
+      ],
       "disabled": false,
       "autoApprove": []
     }

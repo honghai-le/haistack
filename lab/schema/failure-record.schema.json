@@ -58,7 +58,7 @@
       }
     },
     "decision": {
-      "description": "The harness owners' decision (gate G8).",
+      "description": "The harness owners' decision (gate G6).",
       "type": "object",
       "additionalProperties": false,
       "required": ["status"],

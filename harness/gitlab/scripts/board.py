@@ -13,6 +13,10 @@ An approval counts only when
 * nobody took it off while the card was still in that phase;
 * the card did not go back to that phase, or to an earlier one, afterwards.
 
+There are two paths. Small types of work (path "short") need no approval in the phases that
+a gate marks "full_path_only", unless a person put the card in that phase or the change
+touches a critical file.
+
 Standard library only.
 """
 from __future__ import annotations
@@ -27,6 +31,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 LABELS = os.path.join(ROOT, "rulebook", "labels.json")
 OVERRIDE_PREFIX = "haistack-override-"
 KINDS = ("phases", "statuses", "types")
+MOVES = ("approved", "mr_ready", "mr_passed", "mr_merged")
 
 
 class BoardError(Exception):
@@ -63,7 +68,9 @@ class Board:
         self.types = {entry["name"]: entry for entry in data["types"]}
         self.scopes = tuple(scope(data[kind][0]["name"]) for kind in KINDS)
         self.approved: str = data["approved_status"]
+        self.waiting: str = data["waiting_status"]
         self.gates: List[Dict[str, Any]] = data["gates"]
+        self.moves: Dict[str, Dict[str, Any]] = {m["when"]: m for m in data.get("moves") or []}
         self.person_only = [entry["name"] for entry in self.labels if entry["set_by"] == "person"]
 
     @staticmethod
@@ -87,8 +94,8 @@ class Board:
                     out.append("%s: set_by must be person or anyone" % name)
                 if not entry.get("description") or not re.fullmatch(r"#[0-9a-fA-F]{6}", entry.get("color") or ""):
                     out.append("%s: needs a description and a color like #1f75cb" % name)
-                if kind == "types" and entry.get("design_review") not in ("required", "optional"):
-                    out.append("%s: design_review must be required or optional" % name)
+                if kind == "types" and entry.get("path") not in ("full", "short"):
+                    out.append("%s: path must be full or short" % name)
             if len({scope(e.get("name") or "") for e in entries}) > 1:
                 out.append("%s: every label must have the same key before '::'" % kind)
         approved = [e for e in data.get("statuses") or [] if e.get("name") == data.get("approved_status")]
@@ -96,6 +103,9 @@ class Board:
             out.append("approved_status must be one of the statuses")
         elif approved[0].get("set_by") != "person":
             out.append("the approved status must have set_by person")
+        statuses = {e.get("name"): e.get("set_by") for e in data.get("statuses") or []}
+        if data.get("waiting_status") not in statuses:
+            out.append("waiting_status must be one of the statuses")
         phases = [e.get("name") for e in data.get("phases") or []]
         gates = data.get("gates") or []
         if not gates:
@@ -103,6 +113,11 @@ class Board:
         for gate in gates:
             if gate.get("phase") not in phases or not gate.get("id") or not gate.get("title"):
                 out.append("gate %s: needs an id, a title and one of the phases" % gate.get("id"))
+        for move in data.get("moves") or []:
+            if move.get("when") not in MOVES or (move.get("when") != "approved" and move.get("phase") not in phases):
+                out.append("move %s: when must be one of %s, with one of the phases" % (move.get("when"), ", ".join(MOVES)))
+            if statuses.get(move.get("status")) != "anyone":
+                out.append("move %s: status must be a status that is not a person's decision" % move.get("when"))
         return out
 
     def person_only_regex(self) -> str:
@@ -150,10 +165,11 @@ class Board:
                                     "phase first, or both in one edit" % (who, self.approved, phase))
         return h
 
-    def design_optional(self, h: History, labels: Sequence[str], phase: str) -> Optional[str]:
-        """The type label that makes the review optional, when a person stands behind that type."""
+    def short_path(self, h: History, labels: Sequence[str], phase: str) -> Optional[str]:
+        """The type label that lets the card skip this phase, when a person stands behind that type."""
         types = [t for t in labels if t in self.types]
-        if len(types) != 1 or self.types[types[0]]["design_review"] != "optional" or phase in h.entered:
+        full_only = any(g["phase"] == phase and g.get("full_path_only") for g in self.gates)
+        if not full_only or len(types) != 1 or self.types[types[0]]["path"] != "short" or phase in h.entered:
             return None
         was_set = h.types.get(types[0])
         accepted = h.approvals.get(self.gates[0]["phase"])
@@ -161,9 +177,14 @@ class Board:
             return types[0]
         return None
 
+    def next_phase(self, h: History, labels: Sequence[str], phase: str) -> Optional[str]:
+        """Where the card goes after a person approved this phase."""
+        later = self.phases[self.phases.index(phase) + 1:]
+        return next((p for p in later if not self.short_path(h, labels, p)), None)
+
     def check(self, events: Sequence[Dict[str, Any]], labels: Sequence[str], ai_accounts: Set[str],
-              mr_author: str = "") -> Tuple[List[str], List[str]]:
-        """What people approved on this issue, and what is still missing."""
+              mr_author: str = "", critical: bool = False) -> Tuple[List[str], List[str]]:
+        """What people approved on this issue, and what is still missing. A critical change has no short path."""
         h = self.replay(events, ai_accounts)
         done: List[str] = []
         missing: List[str] = []
@@ -175,8 +196,11 @@ class Board:
             elif approval:
                 done.append("%s by @%s" % (what, approval.who))
             else:
-                kind = self.design_optional(h, labels, phase) if gate.get("optional_by_type") else None
-                if kind:
+                kind = self.short_path(h, labels, phase)
+                if kind and critical:
+                    missing.append("%s: %s can skip this, but the change touches critical files. A person moves the card "
+                                   "back to %s" % (what, kind, phase))
+                elif kind:
                     done.append("%s: not needed for %s" % (what, kind))
                 else:
                     missing.append("%s: %s" % (what, h.reasons.get(phase) or "no person set %s while the card was in %s"

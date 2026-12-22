@@ -3,40 +3,49 @@
     "gitlab": {
       "command": "/opt/haistack/venv/bin/haistack-guard",
       "args": [
-        "mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "gitlab",
-        "--pins", "/etc/haistack/mcp-pins.json", "--ask-as", "allow", "--",
-        "/opt/haistack/mcp/node_modules/.bin/mcp-remote", "https://gitlab.example.com/api/v4/mcp"
-      ]
-    },
-    "datadog": {
-      "command": "/opt/haistack/venv/bin/haistack-guard",
-      "args": [
-        "mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "datadog",
-        "--pins", "/etc/haistack/mcp-pins.json", "--ask-as", "allow", "--",
-        "/opt/haistack/mcp/node_modules/.bin/mcp-remote", "<Datadog MCP server URL for your Datadog site>"
-      ]
-    },
-    "senju": {
-      "command": "/opt/haistack/venv/bin/haistack-guard",
-      "args": [
-        "mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "senju",
-        "--pins", "/etc/haistack/mcp-pins.json", "--ask-as", "allow", "--",
-        "/opt/haistack/mcp/bin/senju-mcp"
+        "mcp-proxy",
+        "--policy",
+        "/etc/haistack/guard-policy.json",
+        "--server",
+        "gitlab",
+        "--pins",
+        "/etc/haistack/mcp-pins.json",
+        "--ask-as",
+        "allow",
+        "--",
+        "/opt/haistack/mcp/node_modules/.bin/mcp-remote",
+        "https://gitlab.example.com/api/v4/mcp"
       ]
     },
     "code": {
       "command": "/opt/haistack/venv/bin/haistack-guard",
       "args": [
-        "mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "code",
-        "--pins", "/etc/haistack/mcp-pins.json", "--ask-as", "allow", "--",
+        "mcp-proxy",
+        "--policy",
+        "/etc/haistack/guard-policy.json",
+        "--server",
+        "code",
+        "--pins",
+        "/etc/haistack/mcp-pins.json",
+        "--ask-as",
+        "allow",
+        "--",
         "/opt/haistack/mcp/bin/code-mcp"
       ]
     },
     "knowledge": {
       "command": "/opt/haistack/venv/bin/haistack-guard",
       "args": [
-        "mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", "knowledge",
-        "--pins", "/etc/haistack/mcp-pins.json", "--ask-as", "allow", "--",
+        "mcp-proxy",
+        "--policy",
+        "/etc/haistack/guard-policy.json",
+        "--server",
+        "knowledge",
+        "--pins",
+        "/etc/haistack/mcp-pins.json",
+        "--ask-as",
+        "allow",
+        "--",
         "/opt/haistack/mcp/bin/knowledge-mcp"
       ]
     }

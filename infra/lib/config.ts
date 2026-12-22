@@ -19,9 +19,10 @@ export interface AppProject {
 
 export interface HaistackConfig {
   readonly name: string;
+  /** A test account: people with the right permission can still delete records. */
   readonly trial: boolean;
+  /** Nobody can delete a record before this many days. The user of haistack chooses it. */
   readonly retentionDays: number;
-  readonly objectLockMode: 'COMPLIANCE' | 'GOVERNANCE';
   readonly deleteAfterDays: number;
   readonly alertEmails: string[];
   readonly trail: { readonly create: boolean; readonly logGroupName?: string };
@@ -43,9 +44,6 @@ export interface HaistackConfig {
   };
   readonly guard: { readonly denyThreshold: number };
 }
-
-/** Five years, counting one leap day. */
-export const FIVE_YEARS_DAYS = 1827;
 
 type Raw = Record<string, unknown>;
 
@@ -119,21 +117,11 @@ export function loadConfig(raw: unknown): HaistackConfig {
   const name = match(str(root, 'name', 'haistack', 'haistack'), /^[a-z][a-z0-9-]{1,19}$/, 'haistack.name',
     'lowercase letters, digits and dashes (2 to 20 characters)');
   const trial = bool(root, 'trial', 'haistack', false);
-  const retentionDays = int(root, 'retentionDays', 'haistack', FIVE_YEARS_DAYS, 1);
-  const objectLockMode = str(root, 'objectLockMode', 'haistack', 'COMPLIANCE');
-  if (objectLockMode !== 'COMPLIANCE' && objectLockMode !== 'GOVERNANCE') {
-    throw new ConfigError('haistack.objectLockMode must be COMPLIANCE or GOVERNANCE');
+  if (root.retentionDays === undefined || root.retentionDays === null) {
+    throw new ConfigError('choose haistack.retentionDays in cdk.json: how many days nobody can delete an audit record. ' +
+      'There is no default, because your laws, contracts and budget decide it. Outside a trial it cannot be made shorter for records that exist.');
   }
-  if (!trial && retentionDays < FIVE_YEARS_DAYS) {
-    throw new ConfigError(`haistack.retentionDays must be at least ${FIVE_YEARS_DAYS} (five years). ` +
-      'For a short test, set "trial": true with objectLockMode GOVERNANCE.');
-  }
-  if (!trial && objectLockMode !== 'COMPLIANCE') {
-    throw new ConfigError('haistack.objectLockMode must be COMPLIANCE outside a trial: in GOVERNANCE mode some users can delete audit records');
-  }
-  if (trial && objectLockMode !== 'GOVERNANCE') {
-    throw new ConfigError('a trial must use objectLockMode GOVERNANCE, so that the test data can be removed afterwards');
-  }
+  const retentionDays = int(root, 'retentionDays', 'haistack', 0, 1);
   const deleteAfterDays = int(root, 'deleteAfterDays', 'haistack', 0, 0);
   if (deleteAfterDays !== 0 && deleteAfterDays < retentionDays) {
     throw new ConfigError('haistack.deleteAfterDays must be 0 (keep) or at least retentionDays');
@@ -202,7 +190,7 @@ export function loadConfig(raw: unknown): HaistackConfig {
   const guard = { denyThreshold: int(guardRaw, 'denyThreshold', 'haistack.guard', 25, 1) };
 
   return {
-    name, trial, retentionDays, objectLockMode, deleteAfterDays, alertEmails, trail,
+    name, trial, retentionDays, deleteAfterDays, alertEmails, trail,
     gitlab: {
       url, issuer, audience: str(gl, 'audience', 'haistack.gitlab', 'sts.amazonaws.com'),
       existingProviderArn, auditProject, auditBranch, exportGroups, apps,

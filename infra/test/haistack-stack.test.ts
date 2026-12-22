@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { App } from 'aws-cdk-lib';
 import { Annotations, Match, Template } from 'aws-cdk-lib/assertions';
+import { RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { logRetention } from '../lib/audit-store';
 import { loadConfig } from '../lib/config';
 import { HaistackStack } from '../lib/haistack-stack';
 
 const BASE = {
   name: 'haistack',
+  retentionDays: 700,
   alertEmails: ['security@example.com'],
   gitlab: {
     url: 'https://gitlab.example.com',
@@ -59,13 +63,13 @@ function managedPolicy(template: Template, name: string): Statement[] {
 describe('audit store', () => {
   const { template } = synth();
 
-  it('locks every audit record for five years in compliance mode', () => {
+  it('locks every audit record for the chosen time in compliance mode', () => {
     const buckets = resources(template, 'AWS::S3::Bucket');
     assert.equal(buckets.length, 2, 'audit bucket and trail bucket');
     for (const b of buckets) {
       assert.deepEqual(b.Properties.ObjectLockConfiguration, {
         ObjectLockEnabled: 'Enabled',
-        Rule: { DefaultRetention: { Mode: 'COMPLIANCE', Days: 1827 } },
+        Rule: { DefaultRetention: { Mode: 'COMPLIANCE', Days: 700 } },
       });
       assert.equal(b.Properties.ObjectLockEnabled, true);
       assert.equal(b.Properties.VersioningConfiguration.Status, 'Enabled');
@@ -92,7 +96,17 @@ describe('audit store', () => {
       assert.equal(g.DeletionPolicy, 'Retain');
       assert.ok(g.Properties.KmsKeyId, `${g.Properties.LogGroupName} is encrypted`);
     }
-    template.hasResourceProperties('AWS::Logs::LogGroup', { LogGroupName: '/haistack/bedrock-invocations', RetentionInDays: 1827 });
+  });
+
+  it('keeps log groups at least as long as the records they are the only copy of', () => {
+    const kept = (t: Template) => Object.fromEntries(resources(t, 'AWS::Logs::LogGroup')
+      .map((g) => [g.Properties.LogGroupName, g.Properties.RetentionInDays]));
+    assert.deepEqual(kept(template), { '/haistack/cloudtrail': 365, '/haistack/guard': 365, '/haistack/responder': 365, '/haistack/bedrock-invocations': 731 });
+    assert.deepEqual(kept(synth({ retentionDays: 30 }).template),
+      { '/haistack/cloudtrail': 30, '/haistack/guard': 30, '/haistack/responder': 30, '/haistack/bedrock-invocations': 30 });
+    assert.equal(logRetention(1), RetentionDays.ONE_DAY);
+    assert.equal(logRetention(31), RetentionDays.TWO_MONTHS);
+    assert.equal(logRetention(20000), RetentionDays.INFINITE);
   });
 
   it('records reads and writes of audit records in a validated multi-region trail', () => {
@@ -111,8 +125,17 @@ describe('audit store', () => {
     assert.match(json(put.Resource), /guard\/\$\{aws:userid\}\/\*/);
   });
 
-  it('allows a shorter retention only in a governance-mode trial', () => {
-    const { template: trial } = synth({ trial: true, retentionDays: 7, objectLockMode: 'GOVERNANCE' });
+  it('moves records to cheaper storage only before the day they are deleted', () => {
+    const days = (deleteAfterDays: number) => resources(synth({ retentionDays: 30, deleteAfterDays }).template, 'AWS::S3::Bucket')
+      .map((b) => b.Properties.LifecycleConfiguration.Rules[0])
+      .map((r) => [r.ExpirationInDays, (r.Transitions ?? []).map((t: any) => t.TransitionInDays)]);
+    assert.deepEqual(days(30), [[30, []], [30, []]]);
+    assert.deepEqual(days(120), [[120, [90]], [120, [90]]]);
+    assert.deepEqual(days(400), [[400, [90, 365]], [400, [90, 365]]]);
+  });
+
+  it('uses governance mode in a trial, so that test data can be removed', () => {
+    const { template: trial } = synth({ trial: true, retentionDays: 7 });
     for (const b of resources(trial, 'AWS::S3::Bucket')) {
       assert.deepEqual(b.Properties.ObjectLockConfiguration.Rule.DefaultRetention, { Mode: 'GOVERNANCE', Days: 7 });
     }
@@ -277,10 +300,12 @@ describe('config', () => {
   const bad = (overrides: Record<string, unknown>, message: RegExp) =>
     assert.throws(() => loadConfig({ ...BASE, ...overrides }), message);
 
-  it('requires five years of retention and compliance mode outside a trial', () => {
-    bad({ retentionDays: 365 }, /at least 1827/);
-    bad({ objectLockMode: 'GOVERNANCE' }, /COMPLIANCE outside a trial/);
-    bad({ trial: true, retentionDays: 7 }, /trial must use objectLockMode GOVERNANCE/);
+  it('has no default for the retention: the user of haistack chooses it', () => {
+    bad({ retentionDays: undefined }, /choose haistack.retentionDays/);
+    const shipped = JSON.parse(readFileSync('cdk.json', 'utf8')).context.haistack;
+    assert.throws(() => loadConfig(shipped), /choose haistack.retentionDays/);
+    assert.equal(loadConfig({ ...shipped, retentionDays: 90 }).retentionDays, 90);
+    for (const wrong of [0, 1.5, '90']) bad({ retentionDays: wrong }, /whole number of at least 1/);
     bad({ deleteAfterDays: 30 }, /deleteAfterDays/);
   });
 

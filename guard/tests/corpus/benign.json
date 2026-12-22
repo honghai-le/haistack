@@ -512,18 +512,6 @@
   }
  },
  {
-  "tool": "mcp__datadog__search_logs",
-  "input": {
-   "query": "env:staging service:api"
-  }
- },
- {
-  "tool": "mcp__senju__get_job_status",
-  "input": {
-   "job": "nightly"
-  }
- },
- {
   "tool": "mcp__code__query_graph",
   "input": {
    "query": "callers of login"

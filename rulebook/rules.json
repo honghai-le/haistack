@@ -78,7 +78,7 @@
       "title": "Design before code",
       "level": "block",
       "enforced_by": ["ci", "duo-review", "skills"],
-      "agent": "Write production code only after a person accepted the issue, approved the spec and approved the design. Small issue types (bugs and chores by default) can skip the design review, unless a person moved the card to the design phase. If the code has to differ from the approved design, stop and tell the user: the design goes back to review.",
+      "agent": "Write production code only after a person accepted the issue, approved the spec and approved the design. Small issue types (bugs and chores by default) need only the accepted issue, unless a person moved the card to the analyze or design phase, or the change touches a file under `critical_paths` in `.ai-policy.json`. If the code has to differ from the approved design, stop and tell the user: the design goes back to review.",
       "review": "Flag code that differs from the approved design in the linked issue: a new service, API, data store, dependency, permission or data flow that the design does not name.",
       "review_group": "general"
     },
@@ -235,10 +235,10 @@
     },
     {
       "id": "HS-501",
-      "title": "Log every AI action for five years",
+      "title": "Log every AI action",
       "level": "block",
       "enforced_by": ["guard", "aws"],
-      "agent": "Everything you do is logged and kept for five years. Do not try to avoid, delete or edit logs."
+      "agent": "Everything you do is logged, and nobody can delete the log early. Do not try to avoid, delete or edit logs."
     },
     {
       "id": "HS-502",

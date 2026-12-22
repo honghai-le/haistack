@@ -21,8 +21,8 @@ When in doubt, choose the higher level. Turning the kill switch on is cheap and 
   runner, also pause it in GitLab so it takes no new jobs.
 - **A GitLab account or token involved:** block the AI service account or revoke its token in
   GitLab. Revoke OIDC sessions by changing nothing: they expire within an hour.
-- **A secret was exposed:** rotate it now. Records with the secret are locked for five years;
-  rotation is the only fix.
+- **A secret was exposed:** rotate it now. Records with the secret are locked until their retention
+  ends; rotation is the only fix.
 - **A bad merge or release:** revert through a normal MR, and roll back with the release
   pipeline (`release` component, manual job), with a person's approval as always.
 
@@ -48,7 +48,7 @@ Answer these questions in the incident ticket:
 
 ## 4. Recover
 
-- Fix the gap by a reviewed MR to the harness repository (gate G8): a guard policy rule, a test
+- Fix the gap by a reviewed MR to the harness repository (gate G6): a guard policy rule, a test
   in the guard corpus (`guard/tests/corpus/attacks.json`) that reproduces the attack, a rule, a
   pin, a GitLab setting.
 - Unlock the machine: delete `/etc/haistack/KILL` and reset the session

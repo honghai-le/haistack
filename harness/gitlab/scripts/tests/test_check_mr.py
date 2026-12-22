@@ -46,15 +46,25 @@ def approved_issue(design_by: Optional[str] = "architect") -> List[Dict[str, Any
 
 
 class Repo:
+    template: Optional[str] = None
+
     def __init__(self) -> None:
-        self.dir = tempfile.mkdtemp(prefix="haistack-mr-")
+        self.dir = os.path.join(tempfile.mkdtemp(prefix="haistack-mr-"), "repo")
+        if Repo.template is None:  # one Git repository for all tests; each test works on a copy
+            Repo.template = self.dir
+            os.makedirs(self.dir)
+            self.first_commit()
+            self.dir = os.path.join(tempfile.mkdtemp(prefix="haistack-mr-"), "repo")
+        shutil.copytree(Repo.template, self.dir)
+        self.base = self.git("rev-parse", "main").strip()
+
+    def first_commit(self) -> None:
         self.git("init", "-q", "-b", "main")
         self.write("src/app.py", "def limit():\n    return 5\n")
         self.write("tests/test_app.py", "def test_limit():\n    assert True\n")
         self.write("setup.cfg", "[coverage:report]\nfail_under = 90\n")
         self.write("db/schema.sql", "-- users table\nCREATE TABLE users (id int);\n")
         self.commit("chore: base")
-        self.base = self.git("rev-parse", "HEAD").strip()
         self.git("switch", "-q", "-c", "ai/5-limit")
 
     def git(self, *args: str) -> str:
@@ -76,7 +86,12 @@ class Repo:
         self.git("commit", "-q", "-m", message)
 
     def close(self) -> None:
-        shutil.rmtree(self.dir, ignore_errors=True)
+        shutil.rmtree(os.path.dirname(self.dir), ignore_errors=True)
+
+
+def tearDownModule() -> None:
+    if Repo.template:
+        shutil.rmtree(os.path.dirname(Repo.template), ignore_errors=True)
 
 
 def args(**kw: Any) -> argparse.Namespace:
@@ -167,6 +182,47 @@ class CheckMrTest(unittest.TestCase):
             self.assertEqual(code, check_mr.EXIT_BLOCK, who)
             self.assertEqual(self.rules(report), ["HS-005"])
             self.assertIn("group/app#5 G3 design approved:", out)
+
+    def small_bug(self) -> FakeApi:
+        api = self.api()
+        api.routes["projects/group%2Fapp/issues/5"] = {"labels": ["phase::develop", "status::in-progress", "type::bug"]}
+        steps = [("ai-bot", "phase::intake"), ("ai-bot", "type::bug"), ("po", "status::approved"), ("po", "phase::develop")]
+        api.routes["projects/group%2Fapp/issues/5/resource_label_events?per_page=100"] = [
+            label_event(name, who, when="2026-01-01T00:0%d:00Z" % i) for i, (who, name) in enumerate(steps)]
+        return api
+
+    def set_critical_paths(self, value: Any) -> None:
+        self.repo.write(".ai-policy.json", json.dumps({"schema": 1, "critical_paths": value}))
+        self.repo.commit("chore: policy")
+        self.repo.base = self.repo.git("rev-parse", "HEAD").strip()
+
+    def test_small_bug_needs_only_an_accepted_issue(self) -> None:
+        self.good_change()
+        code, report, out = self.run_checks(self.env(), args(), self.small_bug())
+        self.assertEqual(code, check_mr.EXIT_OK, out)
+        self.assertIn("G2 spec approved: not needed for type::bug", report["notes"][0])
+
+    def test_critical_files_need_the_full_path(self) -> None:
+        self.set_critical_paths(["**/payments/**", "src/app.py"])
+        self.good_change()
+        code, report, out = self.run_checks(self.env(), args(), self.small_bug())
+        self.assertEqual((code, self.rules(report)), (check_mr.EXIT_BLOCK, ["HS-005"]), out)
+        self.assertIn("critical files changed, so the spec and the design need an approval: src/app.py", out)
+        self.assertEqual(self.run_checks(self.env(), args(), self.api())[0], check_mr.EXIT_OK)
+
+    def test_an_mr_cannot_shorten_the_critical_list(self) -> None:
+        self.set_critical_paths(["src/**"])
+        self.good_change()
+        self.repo.write(".ai-policy.json", '{"schema": 1, "critical_paths": []}')
+        self.repo.commit("chore: policy\n\nAI-Assisted: kiro")
+        _, report, _ = self.run_checks(self.env(), args(), self.small_bug())
+        self.assertEqual(self.rules(report), ["HS-003", "HS-005"])
+
+    def test_broken_critical_list_stops_the_check(self) -> None:
+        self.set_critical_paths("src/**")
+        self.good_change()
+        with self.assertRaises(ValueError):
+            self.run_checks(self.env(), args(), self.small_bug())
 
     def test_unreadable_issue_blocks(self) -> None:
         self.good_change()

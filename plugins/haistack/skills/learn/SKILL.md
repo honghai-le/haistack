@@ -1,10 +1,10 @@
 ---
 name: learn
-description: haistack improvement loop. When a human reports that AI-assisted work failed (rejected MR, failed pipeline, revert, incident), write a failure record with their feedback and propose a harness change with evidence, for the harness owners to decide (gate G8).
+description: haistack improvement loop. When a human reports that AI-assisted work failed (rejected MR, failed pipeline, revert, incident), write a failure record with their feedback and propose a harness change with evidence, for the harness owners to decide (gate G6).
 disable-model-invocation: true
 ---
 
-# Learn from failure (gate G8)
+# Learn from failure (gate G6)
 
 Goal: every AI failure makes the harness better, and humans decide every change to the harness.
 

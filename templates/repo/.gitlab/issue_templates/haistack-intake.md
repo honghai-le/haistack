@@ -19,7 +19,7 @@
 
 **Risk:**
 **Data class of the repositories touched:** <!-- public / internal / confidential, from .ai-policy.json -->
-**Type:** <!-- type::feature / type::bug / type::chore / type::spike. Features and spikes need a design review. -->
+**Type:** <!-- type::feature / type::bug / type::chore / type::spike. Bugs and chores take the short path; features and spikes need an approved spec and design. -->
 
 ## Related
 

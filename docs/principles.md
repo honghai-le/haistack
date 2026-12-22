@@ -1,14 +1,14 @@
 # Principles
 
-These eight principles decide every design question in haistack. When a rule, a tool or a
+These nine principles decide every design question in haistack. When a rule, a tool or a
 shortcut conflicts with one of them, the principle wins.
 
 ## 1. Humans decide. AI proposes.
 
 AI tools collect facts, write drafts, run checks and prepare a **decision packet**: what changed,
 the evidence, the risks, what was not checked, and the options. A person makes every decision that
-matters: accept the work (G1), approve the spec (G2), approve the design (G3), mark the MR ready (G4), accept
-the tests (G5), merge (G6), deploy (G7) and change the harness (G8).
+matters: accept the work (G1), approve the spec (G2), approve the design (G3), merge (G4), deploy (G5) and change
+the harness (G6).
 
 Enforced by: GitLab permissions (agents cannot approve, merge or deploy), decision labels that only
 people may set, `check_mr.py`, protected branches and environments, and the guard (HS-001).
@@ -46,10 +46,10 @@ turned against you by prompt injection. haistack breaks the third leg: agents ha
 network access (HS-105), MCP servers are read-only by default (HS-302), and after an agent reads
 suspicious text every further action needs a person's approval (HS-202, taint mode).
 
-## 7. Everything is recorded for five years.
+## 7. Everything is recorded.
 
 Every tool decision, model call, MR decision and release is written to storage that nobody can
-change or delete for five years, not even an administrator (S3 Object Lock in compliance mode).
+change, or delete before the time you choose, not even an administrator (S3 Object Lock in compliance mode).
 Records hold no secrets (HS-502).
 
 ## 8. Machines may stop AI. Only people start it again.
@@ -57,3 +57,9 @@ Records hold no secrets (HS-502).
 The responder can stop all model calls on its own when it sees tampering (the kill switch).
 Only a person, after an incident review, can turn it off. The same goes for the guard's local
 kill switch and locked sessions.
+
+## 9. Remove the waiting, not the people.
+
+A person's time goes to decisions, never to moving cards, copying evidence or running a script again. If a step
+repeats and needs no judgment, a machine does it. If work waits in one place, fix that place before you add
+anything new. A new rule, gate or tool must remove more work than it adds.

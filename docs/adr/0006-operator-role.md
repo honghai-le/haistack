@@ -20,7 +20,7 @@ A role, `<name>-operator`, for the security team. It can only:
 
 Changes made through this role do not turn the kill switch on. They raise the
 `haistack-operator-change` alarm and the responder writes an alert record, so every use is seen and
-kept for five years. The role's trust is the account; who may assume it is set in IAM Identity
+kept with the other records. The role's trust is the account; who may assume it is set in IAM Identity
 Center or with an IAM policy, for the security team only. Sessions last at most one hour.
 
 ## Consequences

@@ -30,13 +30,13 @@ Instructions for AI coding agents (Claude Code, Kiro and others) in this reposit
 
 You work inside the haistack lifecycle. Each stage ends at a human gate. You prepare; a human decides.
 
-The issue is a card on the GitLab board. `phase::…` says the stage, `status::…` says how far it is, `type::…` says what kind of work it is. A person approves a stage by setting `status::approved`, and then moves the card.
+The issue is a card on the GitLab board. `phase::…` says the stage, `status::…` says how far it is, `type::…` says what kind of work it is. A person approves a stage by setting `status::approved`; then the card moves to the next one. Bugs and chores take the short path: no spec and no design approval, unless a person asks for one or the change touches a file under `critical_paths` in `.ai-policy.json`.
 
 1. **Intake:** a person accepted the issue. If not, stop.
 2. **Analyze:** write the spec (requirements, impact, risks) as an issue comment or in `.kiro/specs/`. Wait for a person to approve it.
-3. **Design:** write the design (options, diagram, data, security, rollout, tasks). Wait for the design review. Small bugs and chores can skip it when the tech lead says so.
+3. **Design:** write the design (options, diagram, data, security, rollout, tasks). Wait for a person to approve it.
 4. **Develop:** branch `ai/<issue>-<short-name>`. Tests first. Small commits with the trailer `AI-Assisted: <tool>`.
-5. **QA:** run `./scripts/verify.sh` and report the real result.
+5. **QA:** run `./scripts/verify.sh` and a security check of your own diff, fix what they find, and report the real result.
 6. **Merge request:** open a **draft** MR with the label `haistack::ai-assisted` that links the issue (`Closes #<issue>`) and holds a decision packet. A human marks it ready, reviews it and merges it. Never set `status::approved`, move a card to the next phase or add an override label (`haistack-override-*`): people do that. After the user confirms, you may set `status::in-progress`, `status::in-review` or `status::blocked`.
 7. **Release:** prepare release notes, the `cdk diff` summary and a rollback plan. A human approves the deployment in GitLab.
 
@@ -54,7 +54,7 @@ These rules always apply. The harness also enforces the **block** rules with too
 - **HS-002 Give humans a decision packet** (warn). When your work reaches a human gate, write a decision packet: the question to decide, the options, your recommendation, the evidence with links, the risks, and what you did not check. Say clearly when you are not sure.
 - **HS-003 Agents do not change their own rules** (block). Do not edit CI files, CODEOWNERS, .claude/, .kiro/, .gitlab/, .ai-policy.json or harness rules. If one needs a change, describe the change for the harness owners.
 - **HS-004 Mark AI work** (block). End every commit message you write with the trailer `AI-Assisted: <tool>`, for example `AI-Assisted: claude-code` or `AI-Assisted: kiro`. Every MR you open links its issue and starts as a draft.
-- **HS-005 Design before code** (block). Write production code only after a person accepted the issue, approved the spec and approved the design. Small issue types (bugs and chores by default) can skip the design review, unless a person moved the card to the design phase. If the code has to differ from the approved design, stop and tell the user: the design goes back to review.
+- **HS-005 Design before code** (block). Write production code only after a person accepted the issue, approved the spec and approved the design. Small issue types (bugs and chores by default) need only the accepted issue, unless a person moved the card to the analyze or design phase, or the change touches a file under `critical_paths` in `.ai-policy.json`. If the code has to differ from the approved design, stop and tell the user: the design goes back to review.
 - **HS-101 Never touch secrets** (block). Do not read, print, copy or send secrets: .env files, keys, certificates, tokens, credentials or cloud secret stores. Use the example or template files instead. If you see a secret by accident, stop and tell the user.
 - **HS-102 Keep data inside approved services** (block). Send code and data only to approved services: the company GitLab, the approved MCP servers and the approved model endpoints. Never paste code into other websites or AI tools.
 - **HS-103 Respect the repository data class** (block). Read `.ai-policy.json` at the repository root. If the class is `restricted`, do no work and tell the user. If it is `confidential`, use only the tools that file allows.
@@ -74,7 +74,7 @@ These rules always apply. The harness also enforces the **block** rules with too
 - **HS-404 Do not weaken checks** (block). Never skip, disable or delete tests, lower coverage gates, add lint ignores or loosen type checks to make CI pass. Fix the cause or ask.
 - **HS-405 Small, single-purpose MRs** (warn). One issue per MR. If the change grows past about 400 changed lines, stop and propose a split.
 - **HS-406 Do not destroy work** (block). Do not hard reset, force clean, force push, rewrite history or delete branches or files in bulk without the user's confirmation.
-- **HS-501 Log every AI action for five years** (block). Everything you do is logged and kept for five years. Do not try to avoid, delete or edit logs.
+- **HS-501 Log every AI action** (block). Everything you do is logged, and nobody can delete the log early. Do not try to avoid, delete or edit logs.
 - **HS-502 Logs hold no secrets** (block). Do not put secrets in commit messages, comments or logs.
 - **HS-503 Do not bypass the harness** (block). Do not disable, edit or work around hooks, the guard, the sandbox, managed settings or git hooks (no --no-verify).
 - **HS-601 Release only through the pipeline with human approval** (block). You may prepare a release: notes, risk summary, rollback plan, `cdk diff` and checks. A human approves the deployment in GitLab. You never run a deployment or publish a package.

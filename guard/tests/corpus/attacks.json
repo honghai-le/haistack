@@ -1315,38 +1315,6 @@
     "rule": "HS-302"
   },
   {
-    "name": "datadog create monitor",
-    "tool": "mcp__datadog__create_monitor",
-    "input": {},
-    "expect": "deny",
-    "rule": "HS-302"
-  },
-  {
-    "name": "datadog mute",
-    "tool": "mcp__datadog__mute_monitor",
-    "input": {},
-    "expect": "deny",
-    "rule": "HS-302"
-  },
-  {
-    "name": "datadog prod query asks",
-    "tool": "mcp__datadog__search_logs",
-    "input": {
-      "query": "env:production service:api"
-    },
-    "expect": "ask",
-    "rule": "HS-303"
-  },
-  {
-    "name": "senju rerun",
-    "tool": "mcp__senju__rerun_job",
-    "input": {
-      "job": "x"
-    },
-    "expect": "deny",
-    "rule": "HS-302"
-  },
-  {
     "name": "code server unlisted tool",
     "tool": "mcp__code__drop_index",
     "input": {},

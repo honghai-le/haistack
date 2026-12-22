@@ -191,7 +191,7 @@ sys.stdout.reconfigure(newline="\n")
 data = json.load(open(sys.argv[1], encoding="utf-8"))
 for kind in ("phases", "statuses", "types"):
     for entry in data[kind]:
-        # A type can make the design review optional, so its label must be as safe as an approval.
+        # A type can skip the spec and the design, so its label must be as safe as an approval.
         who = "person" if kind == "types" else entry["set_by"]
         print(entry["name"], entry["color"], who, entry["description"], sep="\t")
 PY

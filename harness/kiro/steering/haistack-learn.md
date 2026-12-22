@@ -4,9 +4,9 @@ inclusion: manual
 
 <!-- Generated from plugins/haistack/skills/learn/SKILL.md by tools/render.py. Do not edit by hand. -->
 
-Use this steering with `#haistack-learn` in Kiro chat. haistack improvement loop. When a human reports that AI-assisted work failed (rejected MR, failed pipeline, revert, incident), write a failure record with their feedback and propose a harness change with evidence, for the harness owners to decide (gate G8).
+Use this steering with `#haistack-learn` in Kiro chat. haistack improvement loop. When a human reports that AI-assisted work failed (rejected MR, failed pipeline, revert, incident), write a failure record with their feedback and propose a harness change with evidence, for the harness owners to decide (gate G6).
 
-# Learn from failure (gate G8)
+# Learn from failure (gate G6)
 
 Goal: every AI failure makes the harness better, and humans decide every change to the harness.
 

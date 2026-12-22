@@ -4,8 +4,8 @@ GitLab is where people make the decisions, so it holds the hard boundaries: prot
 
 | Folder | What it is |
 |---|---|
-| [`ci-components/`](ci-components) | The `verify`, `release` and `decision-export` CI components |
-| [`scripts/`](scripts) | The Python scripts the components run: `check_mr.py`, `board.py`, `release_record.py`, `export_decisions.py`, with tests |
+| [`ci-components/`](ci-components) | The `verify`, `release`, `decision-export` and `flow` CI components |
+| [`scripts/`](scripts) | The Python scripts the components run: `check_mr.py`, `board.py`, `release_record.py`, `export_decisions.py`, `flow.py`, with tests |
 | [`security-policies/`](security-policies) | A pipeline execution policy that injects the verify jobs into every pipeline, and an approval policy (Ultimate) |
 | [`setup/harden-project.sh`](setup/harden-project.sh) | Sets and checks one project's settings. A person with the Owner role runs it. |
 | [`duo/`](duo) | GitLab Duo review instructions, generated from the rulebook |
@@ -22,6 +22,7 @@ GitLab is where people make the decisions, so it holds the hard boundaries: prot
    |---|---|---|---|
    | `HAISTACK_READ_API_TOKEN` | masked and hidden, **not** protected | `check_mr.py` reads label events and the linked issue | A bot with the Reporter role and only the `read_api` scope. It must be readable in MR pipelines, which run on unprotected branches, so give it nothing that writes. |
    | `HAISTACK_EXPORT_TOKEN` | masked, hidden, protected | `export_decisions.py` in the audit project | A group access token with the Reporter role and the `read_api` scope. Audit events need the Owner role; without it the export records that they were skipped. |
+   | `HAISTACK_FLOW_TOKEN` | masked, hidden, protected | `flow.py` in the audit project | A group access token with the Reporter role. Scope `read_api` for the report; `api` if it also moves cards. Add its username to `ai_accounts`. |
 
    AWS access uses OIDC roles from the haistack stack. Do not store AWS keys in CI variables; `harden-project.sh` reports them.
 
@@ -32,11 +33,11 @@ GitLab is where people make the decisions, so it holds the hard boundaries: prot
 | G1 intake | Accept an issue for AI work | Product owner | `status::approved` in `phase::intake`; agents are blocked from setting it |
 | G2 spec | Approve the spec | Tech lead | `status::approved` in `phase::analyze`; `check_mr.py` checks who set it |
 | G3 design | Approve the design | Architect or tech lead, not the MR author | `status::approved` in `phase::design`; `check_mr.py` checks who set it |
-| G4 MR ready | Mark the draft MR ready | The developer who asked for the work | Agents may only open drafts |
-| G5 QA | Accept the test evidence | Reviewer | CI jobs; overrides need `haistack-override-<rule>` from a person who is not the author |
-| G6 merge | Approve and merge | Code owners | Protected branch, code owner approval, approval policy, no approval by author or committers |
-| G7 release | Approve the deployment | Release approvers | Protected environment with approval rules; the deploy job is manual |
-| G8 harness | Change rules, CI, policies | Harness owners | CODEOWNERS, `check_mr.py` HS-003 |
+| G4 merge | Approve and merge | Code owners | Protected branch, code owner approval, approval policy, no approval by author or committers |
+| G5 release | Approve the deployment | Release approvers | Protected environment with approval rules; the deploy job is manual |
+| G6 harness | Change rules, CI, policies | Harness owners | CODEOWNERS, `check_mr.py` HS-003 |
+
+G2 and G3 are for the full path. Bugs and chores skip them, unless a person moved the card there or the MR changes a file under `critical_paths` in `.ai-policy.json`. Between G3 and G4 nobody has to approve anything: agents may only open drafts, the developer who asked marks the MR ready, and CI checks it. A failed check can be accepted only with a `haistack-override-<rule>` label from a person who is not the author.
 
 For G1 to G3 the decision is the board label `status::approved`, set by a person while the card is in that phase. `check_mr.py` reads the label history of the linked issue ([`scripts/board.py`](scripts/board.py)), so the approval still counts after the card moves on. The rules, and how to use your own label names, are in [docs/board.md](../../docs/board.md).
 

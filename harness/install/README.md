@@ -30,4 +30,4 @@ Use WSL2 for repositories that are `internal` or `confidential`: the Claude Code
 - Register separate runners for MR pipelines (`haistack`) and deployments (`haistack-deploy`). Mark the deploy runner **protected**.
 - The `gitlab-runner` user must not be able to write to `/opt/haistack` or `/etc/haistack`, and must not have `~/.aws/credentials`, SSH keys or tokens in its home.
 - The runner needs network access only to GitLab, AWS STS and CloudFormation endpoints, and your package mirror.
-- Update haistack the same way it was installed, from a reviewed release tag. A change here is a harness change (G8).
+- Update haistack the same way it was installed, from a reviewed release tag. A change here is a harness change (G6).

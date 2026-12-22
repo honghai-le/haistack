@@ -17,7 +17,7 @@ lab/schema/failure-record.schema.json plus rules a schema cannot say:
 --report prints Markdown for the harness owners: failures by category, stage, tool and
 rule; open decisions; repeated causes that have no accepted change yet; and changes that
 were done but did not work (the same category and rule came back afterwards).
-The report proposes nothing by itself. People decide (gate G8).
+The report proposes nothing by itself. People decide (gate G6).
 
 Python 3.9+, standard library only.
 """

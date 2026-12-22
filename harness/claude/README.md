@@ -27,7 +27,7 @@ On macOS and Windows, change the hook and proxy paths (`/opt/haistack/...`, `/et
 | Approved model endpoint | `env.CLAUDE_CODE_USE_BEDROCK` | All model traffic goes to your AWS account through Amazon Bedrock. Bedrock does not use your prompts to train models. |
 | Bedrock guardrail | `env.ANTHROPIC_CUSTOM_HEADERS` | Every request carries your guardrail id. An IAM condition in the haistack stack rejects requests without it. The guardrail blocks or masks AWS keys and other secrets in prompts and answers. |
 | Less data leaves | `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` | Turns off telemetry, error reporting and other non-essential traffic. |
-| Short local history | `cleanupPeriodDays: 30` | Local transcripts are removed after 30 days. The five-year record is the audit log and the Bedrock invocation log in S3, not the laptop. |
+| Short local history | `cleanupPeriodDays: 30` | Local transcripts are removed after 30 days. The lasting record is the audit log and the Bedrock invocation log in S3, not the laptop. |
 
 The `AWS_PROFILE` in `env` is a profile that can only call Bedrock (see `infra`). Commands the agent runs with `aws` use the same profile, so by default they cannot read or change other AWS resources. A developer who needs read-only AWS data in a task passes `--profile <read-only profile>` and the guard checks the call.
 

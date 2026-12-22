@@ -13,7 +13,7 @@ export interface HaistackStackProps extends StackProps {
 }
 
 /**
- * The AWS side of haistack: five-year audit storage, model access through a
+ * The AWS side of haistack: locked audit storage, model access through a
  * guardrail, alerts with an automatic kill switch, and GitLab OIDC roles for
  * `cdk diff` and human-approved `cdk deploy`.
  */

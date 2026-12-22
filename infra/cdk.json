@@ -4,8 +4,8 @@
   "context": {
     "haistack": {
       "name": "haistack",
-      "retentionDays": 1827,
-      "objectLockMode": "COMPLIANCE",
+      "trial": false,
+      "retentionDays": null,
       "deleteAfterDays": 0,
       "alertEmails": ["security-team@example.com"],
       "trail": { "create": true },

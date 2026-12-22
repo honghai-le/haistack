@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "note": "The GitLab board labels that haistack reads. To use your own names, run tools/rename_labels.py; it changes this file and every other file that uses a name. set_by says who may set a label: the guard blocks AI tools from every label marked person.",
+  "note": "The GitLab board labels that haistack reads. To use your own names, run tools/rename_labels.py; it changes this file and every other file that uses a name. set_by says who may set a label: the guard blocks AI tools from every label marked person. docs/board.md explains the other fields.",
   "phases": [
-    {"name": "phase::intake", "set_by": "anyone", "color": "#1f75cb", "description": "Stage 1: the request is being written and accepted (gate G1)."},
-    {"name": "phase::analyze", "set_by": "person", "color": "#1f75cb", "description": "Stage 2: requirements and impact (gate G2)."},
-    {"name": "phase::design", "set_by": "person", "color": "#1f75cb", "description": "Stage 3: design and design review (gate G3)."},
-    {"name": "phase::develop", "set_by": "person", "color": "#1f75cb", "description": "Stage 4: code and tests in a draft merge request (gate G4)."},
-    {"name": "phase::qa", "set_by": "person", "color": "#1f75cb", "description": "Stage 5: test evidence and QA sign-off (gate G5)."},
-    {"name": "phase::review", "set_by": "person", "color": "#1f75cb", "description": "Stage 6: merge request review and merge (gate G6)."},
-    {"name": "phase::release", "set_by": "person", "color": "#1f75cb", "description": "Stage 7: release and deployment approval (gate G7)."}
+    {"name": "phase::intake", "set_by": "anyone", "color": "#1f75cb", "description": "Stage 1: the request. A person accepts it (G1)."},
+    {"name": "phase::analyze", "set_by": "person", "color": "#1f75cb", "description": "Stage 2: what must be true. A person approves the spec (G2)."},
+    {"name": "phase::design", "set_by": "person", "color": "#1f75cb", "description": "Stage 3: how it will work. A person approves the design (G3)."},
+    {"name": "phase::develop", "set_by": "person", "color": "#1f75cb", "description": "Stage 4: code and tests in a draft merge request."},
+    {"name": "phase::qa", "set_by": "person", "color": "#1f75cb", "description": "Stage 5: automatic checks and test evidence."},
+    {"name": "phase::review", "set_by": "person", "color": "#1f75cb", "description": "Stage 6: a person reviews and merges (G4)."},
+    {"name": "phase::release", "set_by": "person", "color": "#1f75cb", "description": "Stage 7: a person approves the deployment (G5)."}
   ],
   "statuses": [
     {"name": "status::todo", "set_by": "anyone", "color": "#868686", "description": "Nobody has started this phase."},
@@ -19,15 +19,22 @@
     {"name": "status::done", "set_by": "person", "color": "#108548", "description": "Released and finished."}
   ],
   "types": [
-    {"name": "type::feature", "set_by": "anyone", "design_review": "required", "color": "#428bca", "description": "New or changed behavior. Needs a design review."},
-    {"name": "type::bug", "set_by": "anyone", "design_review": "optional", "color": "#dd2b0e", "description": "Something is wrong. Needs a design review only when a person asks for one."},
-    {"name": "type::chore", "set_by": "anyone", "design_review": "optional", "color": "#868686", "description": "Upkeep with no change in behavior. Needs a design review only when a person asks for one."},
-    {"name": "type::spike", "set_by": "anyone", "design_review": "required", "color": "#c17d10", "description": "Research. The result is a document, not production code."}
+    {"name": "type::feature", "set_by": "anyone", "path": "full", "color": "#428bca", "description": "New or changed behavior. Full path: spec and design approval."},
+    {"name": "type::bug", "set_by": "anyone", "path": "short", "color": "#dd2b0e", "description": "Something is wrong. Short path, unless a person asks for a spec or a design."},
+    {"name": "type::chore", "set_by": "anyone", "path": "short", "color": "#868686", "description": "Upkeep with no change in behavior. Short path, unless a person asks for a spec or a design."},
+    {"name": "type::spike", "set_by": "anyone", "path": "full", "color": "#c17d10", "description": "Research. The result is a document, not production code."}
   ],
   "approved_status": "status::approved",
+  "waiting_status": "status::in-review",
   "gates": [
     {"id": "G1", "phase": "phase::intake", "title": "issue accepted"},
-    {"id": "G2", "phase": "phase::analyze", "title": "spec approved"},
-    {"id": "G3", "phase": "phase::design", "title": "design approved", "optional_by_type": true, "second_person": true}
+    {"id": "G2", "phase": "phase::analyze", "title": "spec approved", "full_path_only": true},
+    {"id": "G3", "phase": "phase::design", "title": "design approved", "full_path_only": true, "second_person": true}
+  ],
+  "moves": [
+    {"when": "approved", "status": "status::todo"},
+    {"when": "mr_ready", "phase": "phase::qa", "status": "status::in-progress"},
+    {"when": "mr_passed", "phase": "phase::review", "status": "status::in-review"},
+    {"when": "mr_merged", "phase": "phase::release", "status": "status::in-review"}
   ]
 }

@@ -26,6 +26,6 @@
 <!--
 Board labels for a new bug: phase::intake, status::todo, type::bug.
 haistack gate G1 (intake): a product owner or the on-call lead approves the issue on the board.
-AI tools never do that. A bug that touches an API, stored data, permissions or infrastructure
-needs a design review: the tech lead moves the card to the design phase.
+AI tools never do that. A bug takes the short path: no spec and no design approval. If it touches an API,
+stored data, permissions or infrastructure, move the card to the analyze or design phase instead.
 -->

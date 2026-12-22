@@ -1,23 +1,31 @@
-# ADR 0004: Five-year records in S3 Object Lock, compliance mode
+# ADR 0004: Records in S3 Object Lock, for a time the user chooses
 
 - Status: accepted
 - Date: 2026-12-22
 
 ## Context
 
-We must keep a record of AI actions and human decisions for five years, and be able to show that
-nobody changed or removed records, including administrators and an attacker with admin rights.
+We must keep a record of AI actions and human decisions, and be able to show that nobody changed or
+removed records, including administrators and an attacker with admin rights. How long depends on who
+uses haistack: laws, contracts and budgets differ. The first version fixed the time at five years,
+which is too long for some and maybe too short for others.
 
 ## Decision
 
-Audit and trail buckets use S3 Object Lock in **compliance** mode with a default retention of 1827
-days, versioning, KMS encryption, TLS only and no public access. Writers may only put objects under
-their own prefix. Governance mode is allowed only with `"trial": true`, for a test account.
+Audit and trail buckets use S3 Object Lock in **compliance** mode, versioning, KMS encryption, TLS only
+and no public access. Writers may only put objects under their own prefix.
+
+The time is one setting, `retentionDays`. It has **no default**: the stack does not build until somebody
+chooses. A hidden default would be a decision nobody made, and compliance mode does not let you undo it.
+
+Governance mode, where some users can delete records, is used only with `"trial": true`, for a test account.
 
 ## Consequences
 
-- Nobody can delete a record early, not even to fix a mistake. A secret that reaches a record must
-  be rotated. Costs of a mistake last five years.
+- Nobody can delete a record early, not even to fix a mistake. A secret that reaches a record must be
+  rotated.
+- A longer time later is easy, but it applies to new records only. A shorter time never applies to
+  records that already exist.
 - The buckets and the KMS key are kept when the stack is deleted (`RETAIN`), and the stack has
   termination protection.
 - If the KMS key were disabled or deleted, records could no longer be read: key changes raise a

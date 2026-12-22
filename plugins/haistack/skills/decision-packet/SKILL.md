@@ -1,6 +1,6 @@
 ---
 name: decision-packet
-description: The format for handing work to a human decision at a haistack gate (intake, spec, design, MR ready, QA, merge, release, harness change). Use it whenever work stops for a human to decide.
+description: The format for handing work to a human decision at a haistack gate (intake, spec, design, merge, release, harness change) or with a draft MR. Use it whenever work stops for a human to decide.
 ---
 
 # Decision packet

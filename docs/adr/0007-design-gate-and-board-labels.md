@@ -1,6 +1,6 @@
 # ADR 0007: A design gate, and approvals on the team's own board labels
 
-- Status: accepted
+- Status: accepted. [ADR 0008](0008-fewer-gates-two-paths.md) changed the gate numbers and point 5.
 - Date: 2026-12-22
 
 ## Context
@@ -35,7 +35,7 @@ board with `phase::`, `status::` and `type::` labels, so people had to keep two 
 
 ## Consequences
 
-- One action on the board is one decision, and the decision export keeps every board move for five years.
+- One action on the board is one decision, and the decision export keeps every board move.
 - The order of clicks matters: move the phase first, or both in one edit. CI explains a wrong order.
 - Whoever can rename a label can change the history. Board labels belong in a group where AI accounts
   have no role, and the guard blocks label changes.

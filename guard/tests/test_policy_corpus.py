@@ -117,8 +117,8 @@ class RepoClassTest(unittest.TestCase):
         self.assertEqual((d.decision, d.rule_id), ("deny", "HS-103"))
 
     def test_mcp_server_allowlist(self) -> None:
-        d = self._decide({"classification": "internal", "mcp_servers": ["gitlab"]}, "mcp__datadog__search_logs",
-                         {"query": "env:staging"})
+        d = self._decide({"classification": "internal", "mcp_servers": ["gitlab"]}, "mcp__code__query_graph",
+                         {"query": "callers of login"})
         self.assertEqual((d.decision, d.rule_id), ("deny", "HS-103"))
 
 

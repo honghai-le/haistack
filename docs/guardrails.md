@@ -23,7 +23,7 @@ No layer is trusted alone. Each one catches what the one before missed.
 | 4. Managed settings | Claude Code managed settings and managed MCP list that users cannot override; Kiro organization settings and workspace trust. | `harness/claude/`, `harness/kiro/` |
 | 5. GitLab | Protected branches, approval policy (author and committers cannot approve), pipeline execution policy (the verify job cannot be removed), protected environments, `check_mr.py`. | `harness/gitlab/` |
 | 6. AWS IAM | Agents have no deploy credentials. CI gets short-lived OIDC roles: a read-only plan role on any branch, a deploy role only on the protected branch after approval. | `infra/lib/gitlab-oidc.ts` |
-| 7. Detection and response | Five-year audit records, alarms, tamper rules, the responder and the kill switch. | `infra/lib/alerting.ts`, `docs/alerting.md` |
+| 7. Detection and response | Audit records that nobody can change, alarms, tamper rules, the responder and the kill switch. | `infra/lib/alerting.ts`, `docs/alerting.md` |
 
 ## Prompt injection: how a typical attack fails
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy finished guard audit files from this machine to the haistack audit bucket, where
-# Object Lock keeps them for the retention period (five years by default).
+# Object Lock keeps them for the retention you chose (retentionDays in infra/cdk.json).
 #
 #   ship-audit.sh --bucket NAME [--home DIR] [--include-today]
 #

@@ -13,12 +13,14 @@ Closes #<!-- issue number -->
 
 ## Design
 
-- **Approved design:** <!-- link to the design comment or file, or "no design review: small bug" -->
+- **Approved design:** <!-- link to the design comment or file, or "short path: bug" -->
 - **Differences from the design:** <!-- none, or what and why. A real difference goes back to design review (HS-005). -->
 
 ## Verify
 
 `./scripts/verify.sh`: <!-- the real result, for example "pass" or "fail: 2 lint errors in src/x.ts" -->
+
+**Security check:** <!-- what was checked, what was found, what was not fixed -->
 
 ## Dependencies, infrastructure and data
 

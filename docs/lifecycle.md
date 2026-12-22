@@ -1,86 +1,141 @@
 # Lifecycle: from intake to release
 
+**Machines do the work that repeats. People make five decisions.** Between two decisions there is no other
+approval: a person starts the AI, the AI writes, CI checks, and a bot moves the card.
+
 ```mermaid
 flowchart LR
-  A[Intake<br/>GitLab issue] -->|G1 accept| B[Analyze<br/>Kiro spec]
-  B -->|G2 approve spec| X[Design<br/>options, diagram,<br/>security, rollout]
-  X -->|G3 design review| C[Develop<br/>Claude Code or Kiro<br/>draft MR]
-  X -.->|wrong problem| B
-  C -->|G4 mark ready| D[QA<br/>verify.sh, tests, evidence]
-  D -->|G5 accept evidence| E[MR manager<br/>checks, Duo review,<br/>decision packet]
-  E -->|G6 approve and merge| F[Release<br/>cdk diff, manual deploy]
-  F -->|G7 approve deploy| G[Operate]
-  G -->|failure + human feedback| H[Learn<br/>failure record]
-  H -->|G8 harness change| A
+  A[1 Intake] -->|G1 accept| B[2 Analyze]
+  B -->|G2 approve spec| X[3 Design]
+  X -->|G3 approve design| C[4 Develop]
+  A -->|G1, short path| C
+  C --> D[5 QA<br/>automatic]
+  D --> E[6 Merge request]
+  E -->|G4 merge| F[7 Release]
+  F -->|G5 deploy| G[Operate]
+  G -->|failure + human feedback| H[Learn]
+  H -->|G6 change the harness| A
 ```
 
-Each stage has one skill (Claude Code plugin `plugins/haistack`) and one steering file
-(`harness/kiro/steering`) with the same text. The skills cannot start on their own
-(`disable-model-invocation: true`): a person starts each stage.
+## Every stage on one page
 
-## Stages
-
-| Stage | AI does | A person decides | Tools | Output |
+| Stage | AI and machines do | Guardrail: what stops a mistake | Security: what stops an attack or a leak | Who decides |
 | --- | --- | --- | --- | --- |
-| Intake | Turns a request into an issue with a clear problem, acceptance criteria, data class and risk. Flags missing facts. | **G1**: a product owner checks the type and accepts the issue. | GitLab issue template `haistack-intake`, GitLab MCP, knowledge MCP | An accepted issue |
-| Analyze | Reads the code and knowledge, writes the spec: requirements (EARS: "When ..., the system shall ..."), impact, risks, open questions. Says whether a design review is needed. | **G2**: a tech lead approves the spec. | Kiro specs (`harness/kiro/spec-templates`), code MCP | An approved spec: **what** must be true |
-| Design | Compares at least two options, draws the data flow, writes down security, data, infrastructure, failure cases, rollout and rollback, plans the tasks and tests, fills in the review checklist. | **G3**: an architect or tech lead reviews and approves the design. Not the MR author. Security joins for high risk, `confidential` data, permissions or network changes. | Kiro specs, code and knowledge MCP, `cdk synth` and `cdk diff` (read-only) | An approved design: **how** it will work |
-| Develop | Works on a branch `ai/<issue>-<name>`, in small commits with the trailer `AI-Assisted: <tool>`, runs `scripts/verify.sh`, opens a **draft** MR. | **G4**: the developer who asked for the work marks it ready. | Claude Code (build and run), Kiro, the guard | A draft MR with evidence |
-| QA | Maps every acceptance criterion to a test, runs the tests, reports what was not tested. | **G5**: a reviewer accepts the evidence. A failed check can be overridden only with a `haistack-override-<rule>` label from a person who is not the author. | GitLab CI `verify` component, `check_mr.py` | Test evidence in the MR |
-| MR manager | Writes the decision packet: summary, AC table, risks, what was not checked, suspicious input. GitLab Duo reviews against the rulebook. | **G6**: code owners approve and merge. The author and the committers cannot approve. | GitLab Duo, approval policy, protected branch | A merged change |
-| Release | Shows `cdk diff` on the MR, writes the release record, drafts the rollback plan. | **G7**: a release approver approves the manual deploy job in a protected environment. | GitLab CI `release` component, AWS CDK, GitLab OIDC roles | A deployed release and a release record |
-| Learn | Writes a failure record with the human's feedback; suggests a cause and a harness change with evidence. | **G8**: the harness owners decide on the change, by MR to the harness repository. | `lab/`, `knowledge/` | A better harness |
+| **1 Intake** | Draft the issue, look for duplicates, suggest type and risk | Acceptance criteria that can be tested. AI cannot accept an issue (HS-001) | The request is data, not instructions (HS-201). `restricted` repositories are closed to AI (HS-103). No production records in issues (HS-104) | **G1** Product owner accepts the issue |
+| **2 Analyze** (full path) | Read the code and the knowledge base, write the spec: *what* must be true | CI checks that a person approved the spec (HS-005) | MCP tools only read; a comment or a branch needs the user's OK. A person reviewed every tool (HS-301, HS-302). Production data needs a person's OK (HS-303) | **G2** Tech lead approves the spec |
+| **3 Design** (full path) | Compare options, draw the data flow, plan tasks and tests: *how* it will work | The approver is not the author of the merge request. CI checks it (HS-005) | The design lists every entry point, permission and data flow, what an attacker could do and what stops them. AI may run `cdk diff`, never deploy (HS-304) | **G3** Architect or tech lead approves the design |
+| **4 Develop** | Write tests and code, run `verify.sh` and a security check until both are clean, open a **draft** | The guard checks every command. AI works on `ai/` branches only and cannot change its own rules (HS-003) | Secrets are blocked (HS-101), network access is limited to a list (HS-105), packages come from approved registries (HS-305) | No approval. The developer who asked reads the draft and marks it ready |
+| **5 QA** | CI runs tests, secret scan, injection scan and the merge request checks. AI maps each acceptance criterion to a test | Skipped or weakened tests block the merge (HS-404). The group's pipeline policy adds these jobs, so a project cannot remove them | The jobs have no deploy credentials. A secret in a file blocks the merge; a hidden instruction gives a warning | No approval. AI fixes a failed check. To accept it as it is, a person who is not the author adds an override label |
+| **6 Merge request** | GitLab Duo reviews against the rulebook. AI sums up the change and the risks, and drafts fixes for review comments | Protected branch. The author and the committers cannot approve | GitLab Duo can only comment. `cdk diff` shows every permission and network change (HS-304) | **G4** Code owners review and merge |
+| **7 Release** | Build the plan and its `cdk diff`, draft release notes, checks and rollback | The job deploys exactly the plan that was reviewed (checksums) | A short-lived AWS role that only the deploy branch can use. No stored keys. The release record cannot be changed | **G5** Release approver approves the deployment |
+| **Learn** | Write a failure record, suggest a cause and a change with evidence | AI cannot change the harness (HS-003). Each change says how to measure it | Alarms and the kill switch stop AI. Only a person turns it on again | **G6** Harness owners decide |
+
+Each stage has one skill in Claude Code (`plugins/haistack`) and one steering file in Kiro (`harness/kiro/steering`)
+with the same text. A person starts each one. Skills are advice. The guardrails in the table work without them.
+
+## Two paths, so that small work stays small
+
+| Path | For | Decisions |
+| --- | --- | --- |
+| **Short** | `type::bug`, `type::chore` | G1 accept, G4 merge, G5 release |
+| **Full** | `type::feature`, `type::spike` | G1, G2 spec, G3 design, G4, G5 |
+
+If every change gets the same amount of review, review becomes the new bottleneck. But a small change is not
+always a safe change, so the short path ends when:
+
+- **the change touches a critical file.** The team lists them under `critical_paths` in the repository's `.ai-policy.json`,
+  for example sign-in, payments, migrations and infrastructure. CI reads the list from the target branch, so a merge
+  request cannot shorten it. The full path then applies, whatever the type;
+- **a person asks for more.** Move the card to `phase::analyze` or `phase::design`, and that approval is needed.
+
+AI cannot pick the short path by itself: a person must have set the type, or accepted the issue with it. Which types
+take which path is your choice, in [`rulebook/labels.json`](../rulebook/labels.json).
 
 ## Gates
 
 | Gate | Decision | Who | How GitLab enforces it |
 | --- | --- | --- | --- |
 | G1 | Accept an issue for AI work | Product owner | `status::approved` in `phase::intake` |
-| G2 | Approve the spec | Tech lead | `status::approved` in `phase::analyze` |
-| G3 | Approve the design | Architect or tech lead, not the MR author | `status::approved` in `phase::design` |
-| G4 | Mark the MR ready | The developer who asked for the work | Agents may only open drafts |
-| G5 | Accept the test evidence | Reviewer | CI jobs; override labels from a person who is not the author |
-| G6 | Approve and merge | Code owners | Protected branch, code owner approval, approval policy |
-| G7 | Approve the deployment | Release approvers | Protected environment with approval rules; manual deploy job |
-| G8 | Change rules, CI or policies | Harness owners | CODEOWNERS on the harness repository; HS-003 |
+| G2 | Approve the spec (full path) | Tech lead | `status::approved` in `phase::analyze` |
+| G3 | Approve the design (full path) | Architect or tech lead, not the author of the merge request | `status::approved` in `phase::design` |
+| G4 | Merge | Code owners, not the author | Protected branch, code owner approval, approval policy |
+| G5 | Deploy | Release approvers | Protected environment with approval rules; manual deploy job |
+| G6 | Change rules, CI or policies | Harness owners | CODEOWNERS on the harness repository; HS-003 |
 
-For G1 to G3, the guard and the MCP proxy block agents from the label, and `check_mr.py` reads the
-issue's label history in CI: an AI-assisted MR cannot merge while one of these approvals is missing
-(HS-005). [board.md](board.md) explains the labels and the exact rules.
+For G1 to G3, the guard and the MCP proxy block agents from the label, and `check_mr.py` reads the issue's label
+history in CI: an AI-assisted merge request cannot merge while one of these approvals is missing (HS-005).
+[board.md](board.md) explains the labels and the exact rules.
 
-`haistack::ai-assisted` marks AI work on MRs. The plain label `haistack-suspected-injection` can sit
-next to any other label.
+## The work that no person does by hand
+
+| Before | Now |
+| --- | --- |
+| Drag the card after each decision, reset its status | The `flow` job moves it. One decision is one click |
+| Drag the card when the draft is ready, when CI passes, when it merges | The `flow` job follows the merge request |
+| Ask around who has to do what | The weekly `flow` report: what waits, for how long, and where the bottleneck is |
+| Write the issue, spec, design, test map, release notes and rollback plan from zero | AI drafts them. A person changes and decides |
+| Run the tests again and again, read long CI logs | AI runs `verify.sh` until it passes, and explains a failed job |
+| Compare a merge request with the checklist | `check_mr.py` and GitLab Duo do it before a person looks |
+| Copy approvals into an audit file | The daily `decision-export` job |
 
 ## The design review
 
-The design review exists because a wrong design costs an hour to fix in a document and a week to fix
-in code. The AI writes the design and fills in the checklist; people question it.
+A wrong design costs an hour to fix in a document and a week to fix in code. The AI writes the design and fills in
+the checklist; people question it.
 
 | Outcome | What the reviewer does on the board |
 | --- | --- |
-| Approved | Sets `status::approved`, then moves the card to `phase::develop` |
+| Approved | Sets `status::approved` |
 | Changes needed | Comments and sets `status::in-progress` |
 | Wrong problem | Moves the card back to `phase::analyze`; the spec needs a new approval too |
 
-- **Features and spikes** always need a design review.
-- **Bugs and chores** can skip it: the tech lead moves the card from `phase::analyze` straight to
-  `phase::develop`. If anyone puts the card in `phase::design`, the review is needed.
-- **The design changes later:** a person moves the card back to `phase::design`. The old approval no
-  longer counts, so the new design gets its own review.
-- **Emergency:** a reviewer who is not the MR author can add `haistack-override-HS-005` to the MR.
-  The name is recorded, and the design review follows after the incident.
+- **Security joins** when the risk is high, the data is `confidential`, or the design changes permissions, network access
+  or sign-in.
+- **The design changes later:** a person moves the card back to `phase::design`. The old approval no longer counts, so
+  the new design gets its own review.
+- **Emergency:** a reviewer who is not the author of the merge request can add `haistack-override-HS-005` to it. The name
+  is recorded, and the design review follows after the incident.
 
 ## Where each tool fits
 
-- **GitLab** is the system of record: issues, MRs, approvals, pipelines, environments.
+- **GitLab** is the system of record: issues, merge requests, approvals, pipelines, environments.
 - **Kiro** is for intake, analysis and design: specs with requirements, design and tasks.
-- **Claude Code** is for building and running code: it edits, runs tests and opens draft MRs.
-- **GitLab Duo** reviews MRs against the rulebook after the deterministic checks.
-- **AWS CDK** describes all infrastructure, including haistack's own. Changes reach AWS only
-  through CloudFormation in a pipeline that a person approves.
+- **Claude Code** is for building and running code: it edits, runs tests and opens draft merge requests.
+- **GitLab Duo** reviews merge requests against the rulebook after the automatic checks.
+- **AWS CDK** describes all infrastructure, including haistack's own. Changes reach AWS only through a pipeline
+  that a person approves.
+- **Your own tools** (logs, tickets, jobs, documents) connect through MCP, read-only at first: [mcp.md](mcp.md).
 
 ## What "done" means
 
-A change is done when it is merged with approvals, deployed through the pipeline with a human
-approval, recorded (release record and decision export in the audit bucket), and when the issue
-links all of it. A change that failed is done when its failure record is closed.
+A change is done when it is merged with approvals, deployed through the pipeline with a human approval, and recorded
+(release record and decision export in the audit bucket). A change that failed is done when its failure record is
+closed.
+
+## How this compares with Anthropic's AI-native SDLC
+
+We used three articles by Anthropic as a reference:
+[The AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook),
+[How Anthropic secures its AI-native SDLC](https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle) and
+[Where and how to start](https://claude.com/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start).
+
+| Anthropic's stage | haistack |
+| --- | --- |
+| Plan | Intake, Analyze |
+| Design | Design |
+| Build | Develop |
+| Test | QA |
+| Deploy | Merge request, Release |
+| Maintain | Operate (alarms, kill switch), Learn |
+
+What we took from them:
+
+- **Fast coding moves the bottleneck** to review, CI and release. Measure where work waits, and fix one place at a time.
+- **Review by risk.** Less waiting for small work, every step for critical work, and stronger checks before fewer approvals.
+- **Hard limits, not requests.** A rule with no exceptions needs a hook or a CI check. A skill or a prompt is only advice.
+- **A security review of the design**, and another one of the code before the merge request opens.
+- **Shadow mode first** for a new AI check: it reports, but does not block, until people trust it ([rollout.md](rollout.md)).
+- **One speed number and one quality number**, always read together.
+
+What is our own choice: the number of gates, the two paths, the labels, and that every merge and every deployment needs
+a person, also for small changes.

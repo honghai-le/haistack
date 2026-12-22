@@ -4,8 +4,8 @@
 GitLab is where people decide: they accept issues, approve specs, designs and MRs,
 merge, add override labels and approve deployments. This script copies who
 decided what, and when, into files that the CI job uploads to the haistack
-audit bucket (S3 Object Lock, five years). So the decision record does not
-depend on GitLab's own retention or tier.
+audit bucket (S3 Object Lock). So the decision record does not depend on
+GitLab's own retention or tier.
 
     python3 export_decisions.py --group my-group [--since 2026-12-20T00:00:00Z]
                                 [--until 2026-12-21T00:00:00Z] [--out decisions]

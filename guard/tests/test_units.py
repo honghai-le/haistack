@@ -167,7 +167,7 @@ class NormalizeTest(unittest.TestCase):
     def test_mcp_names(self) -> None:
         self.assertEqual(parse_mcp_name("mcp__gitlab__get_issue"), ("gitlab", "get_issue"))
         self.assertEqual(parse_mcp_name("mcp__my_server__a__b"), ("my_server", "a__b"))
-        self.assertEqual(parse_mcp_name("@datadog/search_logs"), ("datadog", "search_logs"))
+        self.assertEqual(parse_mcp_name("@my-logs/search_logs"), ("my-logs", "search_logs"))
         self.assertIsNone(parse_mcp_name("Bash"))
 
     def test_kinds(self) -> None:

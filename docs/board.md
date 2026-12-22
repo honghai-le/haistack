@@ -16,21 +16,42 @@ everything that waits for a person.
 
 ## A card from start to finish
 
-| Phase | Gate | The AI may set | A person decides |
+| Phase | Gate | A person decides | What moves the card on |
 | --- | --- | --- | --- |
-| `phase::intake` | G1 | `status::in-progress`, `status::in-review` | Product owner: `status::approved` |
-| `phase::analyze` | G2 | the same | Tech lead: `status::approved` |
-| `phase::design` | G3 | the same | Architect or tech lead: `status::approved` |
-| `phase::develop` | G4 | the same | Requesting developer marks the draft MR ready |
-| `phase::qa` | G5 | the same | Reviewer accepts the test evidence in the MR |
-| `phase::review` | G6 | the same | Code owners approve and merge |
-| `phase::release` | G7 | the same | Release approvers approve the deployment, then `status::done` |
+| `phase::intake` | G1 | Product owner: `status::approved` | The approval |
+| `phase::analyze` | G2 | Tech lead: `status::approved` | The approval |
+| `phase::design` | G3 | Architect or tech lead: `status::approved` | The approval |
+| `phase::develop` | | No approval. The developer who asked marks the draft MR ready | The MR is no longer a draft |
+| `phase::qa` | | No approval. CI checks the MR | The pipeline passed |
+| `phase::review` | G4 | Code owners approve and merge | The merge |
+| `phase::release` | G5 | Release approvers approve the deployment | A person sets `status::done` |
+
+Bugs and chores take the **short path**: from `phase::intake` straight to `phase::develop`
+([lifecycle.md](lifecycle.md#two-paths-so-that-small-work-stays-small)).
 
 From `phase::develop` on, GitLab has stronger controls than a label (draft MRs, approvals, protected
 environments). There the labels only show progress.
 
-`status::in-review` means "ready, a person must decide". It is the most the AI can do, and only after
-the user confirms. In Kiro the guard cannot ask, so the user sets it.
+An MR with `Closes #5` closes the issue when it merges, so the card leaves the open lists before the release. If you
+want to see cards in `phase::release`, write `Related to #5` in the MR instead, and close the issue after the deployment.
+
+The AI may set `status::in-progress` and `status::in-review`. The second one means "ready, a person must decide".
+It is the most the AI can do, and only after the user confirms. In Kiro the guard cannot ask, so the user sets it.
+
+## Let the cards move themselves
+
+Add the `flow` CI component to a schedule in your audit project
+([`flow.yml`](../harness/gitlab/ci-components/templates/flow.yml)). Without it everything works too, but people drag the cards.
+
+- **`HAISTACK_FLOW=move`**, every 15 minutes for example. A person sets `status::approved`; the job moves the card to the
+  next phase and sets `status::todo` there. Later the card follows its MR. It moves cards forward only.
+- **`HAISTACK_FLOW=report`**, once a week. It lists what waits for a person, the phase where work waits longest (your
+  bottleneck), the time from accepted to closed, and the share of merged MRs that were reverts.
+
+The job cannot approve anything. Its account must be one of the `ai_accounts` or it refuses to run, so its labels never
+count as a decision, and CI reads the label history again before a merge. Its token (`HAISTACK_FLOW_TOKEN`) needs the
+Reporter role; use the scope `read_api` for the report, and `api` only if it moves cards. Keep the token in the audit
+project as a protected variable, where no AI tool works.
 
 ## When does an approval count?
 
@@ -46,13 +67,12 @@ counts only when:
    later phase;
 5. **for the design, the person is not the MR author.**
 
-So move a card like this: set `status::approved`, then drag it to the next list, then set
+If you move cards by hand: set `status::approved`, then drag the card to the next list, then set
 `status::todo` there. Do not set `status::todo` before you move the card: haistack reads that as
 "approval taken back". CI says so and names the person.
 
-The type counts too, because it decides whether a design review is needed: a person must have set it,
-or accepted the issue after it was set. An AI account cannot turn a feature into a bug to skip the
-review.
+The type counts too, because it decides the path: a person must have set it, or accepted the issue after it
+was set. An AI account cannot turn a feature into a bug to skip the spec and the design.
 
 ## Who may set what
 
@@ -85,8 +105,11 @@ your key is not `phase::`, `status::` or `type::`. Spaces and capital letters ar
 To add or remove a value, edit `labels.json` and run `python3 tools/render.py`:
 
 - `phases` must be in the order of your board, because "earlier" and "later" depend on it;
-- `design_review` on a type is `required` or `optional`;
-- `gates` lists the approvals CI asks for. Each one is `status::approved` in one phase.
+- `path` on a type is `full` or `short`;
+- `gates` lists the approvals CI asks for. Each one is `status::approved` in one phase. `full_path_only` means that types
+  on the short path do not need it, and `second_person` that the MR author cannot give it;
+- `moves` says where the `flow` job puts a card, and `waiting_status` which status means "a person must decide". Delete a
+  move that you do not want.
 
 `render.py --check` runs in CI. It fails when a file uses a board label that `labels.json` does not define.
 

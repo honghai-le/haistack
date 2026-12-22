@@ -31,15 +31,15 @@ A missing or broken `.ai-policy.json` is treated as `restricted`: fail closed.
 ## Logging prompt text: a decision for people
 
 Logging prompt and response text helps you investigate a jailbreak or a leak. It also means a
-copy of the code the agents read sits in CloudWatch Logs for five years. haistack makes no
+copy of the code the agents read sits in CloudWatch Logs for as long as you keep records. haistack makes no
 default: the data owner and security choose `--text yes` or `--text no`. With `no`, you still
 keep who called which model, when, and the token counts. Either way, the log group is
 encrypted with the haistack key, and you should allow only the security team to read it.
 
-## Five years of records, but no secrets in them
+## Records nobody can delete early, so no secrets in them
 
-Audit records are kept for five years and cannot be deleted (S3 Object Lock, compliance mode).
-That makes a leaked secret in a record permanent. Therefore:
+Audit records cannot be deleted before the retention you choose ends (S3 Object Lock, compliance
+mode). A secret that leaks into a record stays there. Therefore:
 
 - The guard redacts secrets before it writes a record, and keeps only short previews.
 - Release records and decision exports carry links, hashes and decisions, not content.
@@ -50,5 +50,5 @@ That makes a leaked secret in a record permanent. Therefore:
 
 Records name GitLab usernames and IAM roles, because the audit must say who decided. They
 should not contain e-mail addresses, customer names or other personal data. Check your local
-law (for example GDPR) for a five-year retention of employee activity logs, and tell your
-people what is recorded.
+law (for example GDPR) for how long you may keep activity logs of employees before you choose
+`retentionDays`, and tell your people what is recorded.

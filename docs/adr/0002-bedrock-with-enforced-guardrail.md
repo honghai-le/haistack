@@ -6,7 +6,7 @@
 ## Context
 
 Claude Code and Kiro can call models through vendor APIs or through Amazon Bedrock. We need the
-model calls to stay in our AWS account and region, to be logged for five years, to pass a
+model calls to stay in our AWS account and region, to be logged, to pass a
 guardrail that the user cannot skip, and to stop when we say stop.
 
 ## Decision
@@ -15,7 +15,7 @@ AI tools call models through Bedrock with IAM credentials from the company's ide
 The invoke policy allows `InvokeModel` only with the haistack guardrail
 (`bedrock:GuardrailIdentifier`), and denies every call without it. A kill-switch policy, attached
 next to it, can deny every call within seconds. Invocation logging goes to a KMS-encrypted log
-group kept for five years.
+group, kept as long as the other records (ADR 0004).
 
 ## Consequences
 

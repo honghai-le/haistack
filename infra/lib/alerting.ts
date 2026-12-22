@@ -12,7 +12,7 @@ import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { Construct } from 'constructs';
-import { AuditStore, PREFIX } from './audit-store';
+import { AuditStore, PREFIX, searchRetention } from './audit-store';
 import { HaistackConfig } from './config';
 import { ModelAccess, operatorRoleName, responderRoleName } from './model-access';
 
@@ -91,7 +91,7 @@ export class Alerting extends Construct {
     });
     const logGroup = new logs.LogGroup(this, 'ResponderLogs', {
       logGroupName: `/${name}/responder`,
-      retention: logs.RetentionDays.ONE_YEAR,
+      retention: searchRetention(config),
       encryptionKey: key,
       removalPolicy: RemovalPolicy.RETAIN,
     });

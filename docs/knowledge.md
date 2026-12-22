@@ -12,8 +12,7 @@ knowledge in one place, owned and dated, and serves it read-only.
 | Knowledge base | Service pages, decisions, glossary, runbooks, lessons | The `knowledge` MCP, read-only |
 | Repository | `AGENTS.md` (rendered rules plus a short project section), `CLAUDE.md`, Kiro steering | Loaded by the tools at the start of a session |
 | GitLab | Issues, MRs, pipelines | The `gitlab` MCP |
-| Observability | Logs, metrics, traces, incidents | The `datadog` MCP, read-only, scoped |
-| Operations | Jobs and schedules | The `senju` MCP, read-only |
+| Your own tools | Logs, metrics, tickets, jobs, documents | The MCP servers you connect, read-only at first ([mcp.md](mcp.md)) |
 
 ## The knowledge base
 

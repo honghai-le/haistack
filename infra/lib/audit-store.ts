@@ -15,17 +15,29 @@ export const PREFIX = {
   alerts: 'alerts',
 } as const;
 
+/** CloudWatch Logs allows only some periods: the shortest one that is not shorter than `days`. */
+export function logRetention(days: number): logs.RetentionDays {
+  const allowed = Object.values(logs.RetentionDays).filter((v): v is logs.RetentionDays => typeof v === 'number');
+  return allowed.sort((a, b) => a - b).find((v) => v >= days) ?? logs.RetentionDays.INFINITE;
+}
+
+/** For log groups that only feed alarms and search: up to a year, never longer than the records. */
+export function searchRetention(config: HaistackConfig): logs.RetentionDays {
+  return logRetention(Math.min(config.retentionDays, 365));
+}
+
 export interface AuditStoreProps {
   readonly config: HaistackConfig;
   readonly key: kms.Key;
 }
 
 /**
- * Five-year storage for everything haistack records.
+ * Storage for everything haistack records, for as long as `retentionDays` says.
  *
  * - The audit bucket keeps guard logs, release records, GitLab decision exports and
  *   alert records. S3 Object Lock in compliance mode means nobody, root included,
- *   can delete or change a record before its retention ends.
+ *   can delete or change a record before its retention ends. (A trial uses governance
+ *   mode, so that the test data can be removed.)
  * - The trail bucket keeps CloudTrail logs, with the same lock, in a separate bucket
  *   so that the audit bucket's own data events can be recorded there.
  * - Log groups feed the alarms: CloudTrail (for IAM changes and delete attempts),
@@ -65,7 +77,7 @@ export class AuditStore extends Construct {
 
     if (config.trail.create) {
       this.trailBucket = this.lockedBucket('TrailBucket', config, key);
-      const trailLogGroup = logGroup('TrailLogGroup', `/${config.name}/cloudtrail`, logs.RetentionDays.ONE_YEAR);
+      const trailLogGroup = logGroup('TrailLogGroup', `/${config.name}/cloudtrail`, searchRetention(config));
       this.trailLogGroup = trailLogGroup;
       key.addToResourcePolicy(new iam.PolicyStatement({
         sid: 'CloudTrailEncryptLogs',
@@ -92,8 +104,9 @@ export class AuditStore extends Construct {
       this.trailLogGroup = logs.LogGroup.fromLogGroupName(this, 'TrailLogGroup', config.trail.logGroupName);
     }
 
-    this.guardLogGroup = logGroup('GuardLogGroup', `/${config.name}/guard`, logs.RetentionDays.ONE_YEAR);
-    this.bedrockLogGroup = logGroup('BedrockLogGroup', `/${config.name}/bedrock-invocations`, logs.RetentionDays.FIVE_YEARS);
+    this.guardLogGroup = logGroup('GuardLogGroup', `/${config.name}/guard`, searchRetention(config));
+    // This log group is the only record of the model calls.
+    this.bedrockLogGroup = logGroup('BedrockLogGroup', `/${config.name}/bedrock-invocations`, logRetention(config.retentionDays));
 
     // Bedrock writes model invocation logs with this role. scripts/aws/enable-bedrock-logging.sh
     // turns the logging on, because CloudFormation has no resource for it.
@@ -137,17 +150,19 @@ export class AuditStore extends Construct {
 
   private lockedBucket(id: string, config: HaistackConfig, key: kms.Key): s3.Bucket {
     const days = Duration.days(config.retentionDays);
+    // S3 refuses a move to cheaper storage on or after the day the record is deleted.
     const archive = [
-      { storageClass: s3.StorageClass.GLACIER_INSTANT_RETRIEVAL, transitionAfter: Duration.days(90) },
-      { storageClass: s3.StorageClass.DEEP_ARCHIVE, transitionAfter: Duration.days(365) },
-    ];
+      { storageClass: s3.StorageClass.GLACIER_INSTANT_RETRIEVAL, after: 90 },
+      { storageClass: s3.StorageClass.DEEP_ARCHIVE, after: 365 },
+    ].filter((t) => config.deleteAfterDays === 0 || t.after < config.deleteAfterDays)
+      .map((t) => ({ storageClass: t.storageClass, transitionAfter: Duration.days(t.after) }));
     const deleteAfter = config.deleteAfterDays > 0 ? Duration.days(config.deleteAfterDays) : undefined;
     return new s3.Bucket(this, id, {
       versioned: true,
       objectLockEnabled: true,
-      objectLockDefaultRetention: config.objectLockMode === 'COMPLIANCE'
-        ? s3.ObjectLockRetention.compliance(days)
-        : s3.ObjectLockRetention.governance(days),
+      objectLockDefaultRetention: config.trial
+        ? s3.ObjectLockRetention.governance(days)
+        : s3.ObjectLockRetention.compliance(days),
       encryption: s3.BucketEncryption.KMS,
       encryptionKey: key,
       bucketKeyEnabled: true,

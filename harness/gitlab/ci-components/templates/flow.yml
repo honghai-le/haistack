@@ -1,0 +1,42 @@
+# haistack flow: moves board cards after a person's decision, and reports where work waits.
+# Use it in the small "haistack-audit" project of your group, with two pipeline schedules:
+#   HAISTACK_FLOW=move     every 15 minutes, for example. Moves cards. It never approves anything.
+#   HAISTACK_FLOW=report   once a week. Read-only. Waiting cards, the bottleneck, speed and quality.
+spec:
+  inputs:
+    stage:
+      default: flow
+    group:
+      description: Full path of the GitLab group with the board.
+    ai_accounts:
+      description: Comma-separated GitLab usernames of AI and bot accounts. The account of HAISTACK_FLOW_TOKEN must be one of them. Use the same list in the verify component.
+    days:
+      type: number
+      default: 30
+      description: How many days the report looks back.
+    runner_tags:
+      type: array
+      default: [haistack]
+    python_bin:
+      default: /opt/haistack/venv/bin/python
+    share_dir:
+      default: /opt/haistack/share
+---
+haistack-flow:
+  stage: $[[ inputs.stage ]]
+  tags: $[[ inputs.runner_tags ]]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && ($HAISTACK_FLOW == "move" || $HAISTACK_FLOW == "report")
+  resource_group: haistack-flow
+  script:
+    - |
+      set -euo pipefail
+      # HAISTACK_FLOW_TOKEN: a protected, masked CI/CD variable (group access token, Reporter role).
+      # Scope "read_api" is enough for the report. Moving cards needs "api".
+      HAISTACK_AI_ACCOUNTS="$[[ inputs.ai_accounts ]]" \
+        "$[[ inputs.python_bin ]]" "$[[ inputs.share_dir ]]/harness/gitlab/scripts/flow.py" "$HAISTACK_FLOW" \
+        --group "$[[ inputs.group ]]" --days "$[[ inputs.days ]]" --out haistack-flow.md
+  artifacts:
+    when: always
+    paths: [haistack-flow.md]
+    expire_in: 90 days

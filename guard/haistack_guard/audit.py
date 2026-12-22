@@ -3,8 +3,7 @@
 One JSON Lines file per UTC day in ``<home>/audit``. Each record holds the
 hash of the record before it, so an edit or a deleted line breaks the chain
 and ``haistack-guard audit verify`` reports it. The files are shipped to an
-S3 bucket with Object Lock (compliance mode, five years), which is the copy
-that counts. The local chain catches tampering before shipping.
+S3 bucket with Object Lock (compliance mode), which is the copy that counts. The local chain catches tampering before shipping.
 """
 from __future__ import annotations
 

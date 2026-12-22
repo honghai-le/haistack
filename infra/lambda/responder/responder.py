@@ -13,7 +13,7 @@ For each alert it:
    "true". The kill switch is a new default version of the kill-switch policy that
    denies every Bedrock model call. The responder never turns it off: a person does,
    after the incident review (scripts/aws/kill-switch.sh off);
-2. writes an alert record to the audit bucket (Object Lock keeps it for five years);
+2. writes an alert record to the audit bucket (Object Lock protects it from deletion);
 3. sends a short notice to people for tamper events, and when it turned the kill
    switch on. People already get alarm notices from CloudWatch directly.
 
