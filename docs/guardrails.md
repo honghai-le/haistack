@@ -17,13 +17,13 @@ No layer is trusted alone. Each one catches what the one before missed.
 
 | Layer | What it does | Where |
 | --- | --- | --- |
-| 1. Model guardrail | Amazon Bedrock guardrail: blocks prompt attacks in the input (HIGH) and masks AWS keys, card numbers, IBANs and GitLab tokens; private keys are blocked. IAM denies every model call that does not use this guardrail. | `infra/lib/model-access.ts` |
+| 1. Model guardrail (AWS add-on) | Amazon Bedrock guardrail: blocks prompt attacks in the input (HIGH) and masks AWS keys, card numbers, IBANs and GitLab tokens; private keys are blocked. IAM denies every model call that does not use this guardrail. | `infra/lib/model-access.ts` |
 | 2. Tool guard | `haistack-guard` hooks in Claude Code (PreToolUse, PostToolUse) and Kiro: checks every shell command, file access, web access and MCP call against the policy; blocks secrets, protected branches, quick actions, rule files; marks a session as tainted after suspicious input; locks the session after repeated denies. | `guard/`, `harness/policy/guard-policy.json` |
 | 3. MCP proxy | Sits between the tool and each MCP server: hides tools without a reviewed pin or with a changed definition, blocks denied calls, redacts secrets in results, flags injection text, refuses server-initiated sampling. | `guard/haistack_guard/mcp_proxy.py` |
-| 4. Managed settings | Claude Code managed settings and managed MCP list that users cannot override; Kiro organization settings and workspace trust. | `harness/claude/`, `harness/kiro/` |
+| 4. Sandboxes and settings | The Claude Code sandbox hides keys and closes the network. `haistack-sandbox` runs code in a throwaway container with a test database. Managed settings that users cannot override; Kiro organization settings and workspace trust. | [containment.md](containment.md), `harness/claude/`, `harness/kiro/` |
 | 5. GitLab | Protected branches, approval policy (author and committers cannot approve), pipeline execution policy (the verify job cannot be removed), protected environments, `check_mr.py`. | `harness/gitlab/` |
-| 6. AWS IAM | Agents have no deploy credentials. CI gets short-lived OIDC roles: a read-only plan role on any branch, a deploy role only on the protected branch after approval. | `infra/lib/gitlab-oidc.ts` |
-| 7. Detection and response | Audit records that nobody can change, alarms, tamper rules, the responder and the kill switch. | `infra/lib/alerting.ts`, `docs/alerting.md` |
+| 6. AWS IAM (add-on) | Agents have no deploy credentials. CI gets short-lived OIDC roles: a read-only plan role on any branch, a deploy role only on the protected branch after approval. | `infra/lib/gitlab-oidc.ts` |
+| 7. Detection and response | The guard's audit log and kill switch on each machine. With the AWS add-on: records that nobody can change, alarms, tamper rules, the responder and a central kill switch. | `guard/`, `infra/lib/alerting.ts`, `docs/alerting.md` |
 
 ## Prompt injection: how a typical attack fails
 
@@ -53,21 +53,22 @@ and the answer must be "nothing a person did not approve":
 - It cannot change its own rules: `.claude/`, `.kiro/`, CI files, CODEOWNERS and the guard
   policy are protected paths (HS-003), and managed settings cannot be overridden by the user.
 - It cannot reach the network except through approved MCP servers (HS-105).
-- Model calls without the guardrail are denied by IAM, so it cannot switch to a "clean" model.
-- Repeated denies lock the session (circuit breaker), and the alarm tells the security team.
+- The code it writes runs in a container without network, keys or the real database, so a clever script gains nothing.
+- With the AWS add-on, model calls without the guardrail are denied by IAM, so it cannot switch to a "clean" model.
+- Repeated denies lock the session (circuit breaker).
 
 ## Data protection
 
-See `docs/data-protection.md`. In short: models run in your AWS account through Bedrock,
-prompts are not used for training, secrets never reach the model (they are blocked or masked at
-three layers), and repositories marked `restricted` in `.ai-policy.json` cannot be used with AI.
+See `docs/data-protection.md`. In short: models run through your company's Claude account or, with the AWS add-on, through
+Bedrock in your AWS account; secrets are blocked or masked before they reach the model; and repositories marked `restricted` in `.ai-policy.json` cannot be used with AI.
 
 ## Known limits
 
 Be honest about these with your security team:
 
 - The guard checks commands, not the programs they run. A script the agent writes and then runs
-  is checked only as "run this script". Keep agents on runners with no secrets and no network.
+  is checked only as "run this script". This is why code belongs in `haistack-sandbox`, where a script finds no network and no keys.
+  The limits of both sandboxes are in [containment.md](containment.md#limits-to-be-honest).
 - Checks on inline code (`python -c`, `node -e`) are a tripwire, not a sandbox.
 - Kiro hook payload field names are based on public documentation; test them with your Kiro version.
 - Injection detection uses patterns. New phrasing gets through; the later layers must hold.

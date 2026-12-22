@@ -1,7 +1,16 @@
 # Audit: records nobody can change
 
-Every AI action and every human decision leaves a record. Nobody can change it, or delete it before
+Every AI action and every human decision leaves a record. With the AWS add-on nobody can change it, or delete it before
 the time **you** choose, not even an AWS administrator.
+
+## Without the AWS add-on
+
+The guard writes the same log on each machine: one line for each tool call, MCP call and sandbox run, in
+`~/.haistack/audit/`. The lines form a hash chain, so a changed line shows. But the user of the machine can delete the whole
+file. Copy the files every day to a place that this user can write to but not change, for example a log server or a storage with
+write-once rules, and run `haistack-guard audit verify` there. GitLab keeps who approved, merged and released.
+
+The rest of this page is about the add-on.
 
 ## How long to keep records
 

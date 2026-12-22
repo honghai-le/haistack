@@ -20,6 +20,10 @@ following its instructions. Instructions (AGENTS.md, steering, skills) make good
 likely; deterministic checks make bad behavior impossible or visible: hooks, the MCP proxy,
 GitLab settings, CI and IAM.
 
+The strongest check is a boundary: limit what the agent **can** do, and do not ask a person about each action. People who
+get too many questions say yes to all of them. Code runs in a box without network and keys, and the real database and the real
+keys are not in it ([containment.md](containment.md)).
+
 ## 3. One rulebook, rendered to every tool.
 
 `rulebook/rules.json` is the only source of the rules. `tools/render.py` turns it into
@@ -43,20 +47,19 @@ can cost the company.
 
 An agent that can (a) read private data, (b) read untrusted text and (c) send data out can be
 turned against you by prompt injection. haistack breaks the third leg: agents have no open
-network access (HS-105), MCP servers are read-only by default (HS-302), and after an agent reads
+network access (HS-105), the code they write runs without network and keys, MCP servers are read-only by default (HS-302), and after an agent reads
 suspicious text every further action needs a person's approval (HS-202, taint mode).
 
 ## 7. Everything is recorded.
 
-Every tool decision, model call, MR decision and release is written to storage that nobody can
-change, or delete before the time you choose, not even an administrator (S3 Object Lock in compliance mode).
-Records hold no secrets (HS-502).
+Every tool call, MCP call, sandbox run and decision of a person is written down. The guard's log has a hash chain, so a changed
+line shows. With the AWS add-on, records and model calls go to storage that nobody can change, or delete before the time you choose,
+not even an administrator. Records hold no secrets (HS-502).
 
 ## 8. Machines may stop AI. Only people start it again.
 
-The responder can stop all model calls on its own when it sees tampering (the kill switch).
-Only a person, after an incident review, can turn it off. The same goes for the guard's local
-kill switch and locked sessions.
+The guard locks a session after repeated denied calls, and a kill switch stops every AI call on a machine. With the AWS add-on,
+the responder can stop all model calls on its own when it sees tampering. Only a person, after an incident review, starts AI again.
 
 ## 9. Remove the waiting, not the people.
 

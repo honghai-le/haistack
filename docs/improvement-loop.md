@@ -14,6 +14,8 @@ flowchart LR
   M --> P
 ```
 
+This page is about work that **failed**. For work that is only slow, see [bottleneck.md](bottleneck.md).
+
 ## 1. Capture
 
 When a person reports a failure, they (or the `learn` skill, with them) write a failure record:

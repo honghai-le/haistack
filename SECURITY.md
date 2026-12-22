@@ -18,6 +18,7 @@ We aim to answer within 7 days. This is a small project: there is no bug bounty.
 - A tool call, shell command or MCP call that the guard policy should deny but allows.
 - A way for an agent to change its own rules, the guard, the policy or the audit log.
 - Secret text that reaches the model or a record without redaction.
+- Code in `haistack-sandbox` that reaches the network, a key, a file outside its copy of the project, or a right to drop a table.
 - An injection that makes the guard miss a decision label, merge, approval or deploy action.
 - An IAM or CDK gap that lets a role do more than its documented job, or lets someone delete or
   change audit records.

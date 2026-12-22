@@ -1,5 +1,7 @@
 # haistack AWS infrastructure (CDK)
 
+**This is an add-on.** haistack works without AWS ([what you get with and without it](../README.md#with-and-without-the-aws-add-on)).
+
 One CDK stack, `Haistack`, with:
 
 | Part | File | What |
@@ -62,8 +64,8 @@ After the first deploy:
 3. Attach `BedrockInvokePolicyArn` **and** `KillSwitchPolicyArn` to the permission set people use
    for AI tools, and `GuardWriterPolicyArn` to the runner and workstation roles that ship guard logs.
 4. Allow only the security team to assume `OperatorRoleArn`.
-5. Put `GuardrailArn` and `GuardrailVersion` into the Claude Code managed settings
-   (`harness/claude/managed-settings.json`) and the Kiro configuration.
+5. Put `GuardrailArn` and `GuardrailVersion` into the Claude Code settings for Bedrock
+   (`harness/claude/managed-settings.d/20-bedrock.json`, installed with `--claude --bedrock`) and the Kiro configuration.
 6. Put the plan and deploy role ARNs into each application's `.gitlab-ci.yml` (release component
    inputs), and the audit bucket name into the release and decision-export components.
 

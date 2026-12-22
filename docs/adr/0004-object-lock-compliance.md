@@ -1,6 +1,6 @@
 # ADR 0004: Records in S3 Object Lock, for a time the user chooses
 
-- Status: accepted
+- Status: accepted, for the AWS add-on (see [ADR 0009](0009-containment-and-optional-aws.md))
 - Date: 2026-12-22
 
 ## Context
