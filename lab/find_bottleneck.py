@@ -12,7 +12,7 @@ was skipped or not reached yet. The first column is a name or number, the last c
     A-1,2026-01-05,2026-01-07,2026-01-09,2026-01-16,2026-01-16,2026-01-19
 
 Take the dates from any tool that keeps them, or write ten rows from memory. Give the steps your own names
-and say with --map which haistack stage they are: intake, analyze, design, develop, qa, review, release.
+and say with --map which slop2ship stage they are: intake, analyze, design, develop, qa, review, release.
 A column "waiting for X" counts for step X, as time in which nobody worked.
 
 The numbers come from your dates. The causes and fixes come from lab/bottlenecks.json: they are questions to
@@ -165,7 +165,7 @@ def report(steps: Sequence[Step], stays: Sequence[Stay], used: int, problems: Se
     if top in mapping:
         out += fixes(mapping[top], playbook)
     else:
-        out.append("haistack does not know the step `%s`. Run again with `--map \"%s=STAGE\"`, where STAGE is one of: %s."
+        out.append("slop2ship does not know the step `%s`. Run again with `--map \"%s=STAGE\"`, where STAGE is one of: %s."
                    % (top, top, ", ".join(playbook)))
     out += ["", "## Next", "", "1. Choose **one** cause and one fix. A person decides, and writes down the number to beat: %s now takes a median of %s."
             % (top, days(median([sum(s.days for s in stays if s.step.name == top and s.item == item)
@@ -178,7 +178,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     playbook = load_playbook()
     p = argparse.ArgumentParser(description="Find the bottleneck in your software development, and what can resolve it.")
     p.add_argument("table", nargs="?", help="CSV file: one row for each piece of work, one date column for each step")
-    p.add_argument("--map", action="append", default=[], metavar="STEP=STAGE", help="your step name and the haistack stage it is")
+    p.add_argument("--map", action="append", default=[], metavar="STEP=STAGE", help="your step name and the slop2ship stage it is")
     p.add_argument("--stage", choices=list(playbook), help="only show causes and fixes for this stage")
     p.add_argument("--out", help="also write the report to this file")
     args = p.parse_args(argv)
@@ -199,7 +199,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 mapping[names[clean(step).lower()]] = stage.strip().lower()
             text = report(steps, stays, used, problems, mapping, playbook)
         except (InputError, OSError, UnicodeDecodeError) as exc:
-            print("haistack: %s" % exc)
+            print("slop2ship: %s" % exc)
             return 1
     if args.out:
         with open(args.out, "w", encoding="utf-8", newline="\n") as f:

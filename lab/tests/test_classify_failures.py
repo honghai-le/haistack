@@ -148,7 +148,7 @@ class LabTest(unittest.TestCase):
     def test_cli(self):
         with redirect_stdout(io.StringIO()) as out:
             self.assertEqual(cf.main(["--report", "--records", os.path.join(LAB, "examples")]), 0)
-        self.assertIn("# haistack lab report", out.getvalue())
+        self.assertIn("# slop2ship lab report", out.getvalue())
 
 
 if __name__ == "__main__":

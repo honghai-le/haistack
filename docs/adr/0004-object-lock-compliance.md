@@ -7,7 +7,7 @@
 
 We must keep a record of AI actions and human decisions, and be able to show that nobody changed or
 removed records, including administrators and an attacker with admin rights. How long depends on who
-uses haistack: laws, contracts and budgets differ. The first version fixed the time at five years,
+uses slop2ship: laws, contracts and budgets differ. The first version fixed the time at five years,
 which is too long for some and maybe too short for others.
 
 ## Decision

@@ -1,8 +1,8 @@
 import os
 import unittest
 
-from haistack_guard.normalize import normalize
-from haistack_guard.policy import evaluate
+from ship_guard.normalize import normalize
+from ship_guard.policy import evaluate
 
 from .helpers import REPO, Sandbox, fill, load_corpus
 
@@ -47,7 +47,7 @@ class CorpusTest(unittest.TestCase):
         free = [
             {"tool": "Bash", "input": {"command": "ls -la"}},
             {"tool": "Bash", "input": {"command": "git diff"}},
-            {"tool": "Bash", "input": {"command": "haistack-sandbox -- npm test"}},
+            {"tool": "Bash", "input": {"command": "ship-sandbox -- npm test"}},
             {"tool": "Read", "input": {"file_path": "src/app.py"}},
             {"tool": "Grep", "input": {"pattern": "x", "path": "src"}},
             {"tool": "mcp__gitlab__get_issue", "input": {"issue_iid": 1}},

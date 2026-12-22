@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from haistack_guard.cli import main
+from ship_guard.cli import main
 
 from .helpers import FAKE, POLICY_PATH, Sandbox
 
@@ -56,7 +56,7 @@ class CliTest(unittest.TestCase):
         self.assertIn("HS-304", out)
 
     def test_kill_switch_on_and_status(self) -> None:
-        with mock.patch.dict(os.environ, {"HAISTACK_KILL_SWITCH": ""}):
+        with mock.patch.dict(os.environ, {"SLOP2SHIP_KILL_SWITCH": ""}):
             self.assertEqual(self.run_cli("kill-switch", "on", "--home", self.box.home, "--reason", "drill")[0], 0)
             code, out = self.run_cli("kill-switch", "status", "--home", self.box.home, "--policy", POLICY_PATH)
         self.assertTrue(out.startswith("ON"))

@@ -1,7 +1,7 @@
 # Find the bottleneck, then fix it
 
 **What is the bottleneck in our software development, and how can we resolve it?** Start with this question, before you install
-anything big. haistack answers it from two things that a company already has: its dates, and its own documents.
+anything big. slop2ship answers it from two things that a company already has: its dates, and its own documents.
 
 It works for a small company that wants to know where to begin, and for a forward deployed engineer who has to understand a new
 customer in the first days.
@@ -58,12 +58,12 @@ The answer for this example with made-up data:
 Below it are the time for each step and a list of possible causes with a way to check each one. No dates? The tool also works
 with `--stage review` alone, when you know the place already.
 
-If the team uses the haistack board, you do not need a table: the weekly `flow` report measures the same thing
+If the team uses the slop2ship board, you do not need a table: the weekly `flow` report measures the same thing
 ([board.md](board.md#let-the-cards-move-themselves)).
 
 ## 3. Find the cause
 
-Start the skill in Claude Code: `/haistack:bottleneck`. It takes the numbers from step 2, looks for each possible cause in the pages
+Start the skill in Claude Code: `/slop2ship:bottleneck`. It takes the numbers from step 2, looks for each possible cause in the pages
 from step 1, and answers on one page: the bottleneck, the cause with its source, two or three ways to fix it, and one recommendation.
 What it cannot prove, it calls a guess.
 
@@ -72,11 +72,11 @@ What it cannot prove, it calls a guess.
 A person chooses. Write down the number to beat, try it with one team, and measure again after a few weeks. The bottleneck moves
 when you fix it. When coding gets faster, it often moves to the review, so look at the whole table again.
 
-| Often the bottleneck | What helps | In haistack |
+| Often the bottleneck | What helps | In slop2ship |
 | --- | --- | --- |
 | Unclear requests | AI drafts the acceptance criteria, one person accepts | `intake` skill, G1 |
 | Knowledge in one head | Import documents, write the answers down once | `import_knowledge.py`, `analyze` skill |
-| Tests by hand | One command that checks everything. AI runs it until it passes | `verify.sh`, `haistack-sandbox`, `qa` skill |
+| Tests by hand | One command that checks everything. AI runs it until it passes | `verify.sh`, `ship-sandbox`, `qa` skill |
 | Waiting for a reviewer | Small changes, facts ready, a short path for small bugs | `mr-manager` skill, [two paths](lifecycle.md#two-paths-so-that-small-work-stays-small) |
 | Releases by hand | Turn the document into a pipeline job. A person still approves | `release` skill, G5 |
 

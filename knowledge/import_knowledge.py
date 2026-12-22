@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn the documents a company already has into haistack knowledge pages.
+"""Turn the documents a company already has into slop2ship knowledge pages.
 
     python3 knowledge/import_knowledge.py SOURCE KNOWLEDGE_BASE --owner team-ops --classification internal
 
@@ -40,11 +40,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "guard"))
 import check_knowledge  # noqa: E402
 
 try:
-    from haistack_guard.injection import neutralize, scan_text, significant
-    from haistack_guard.secrets import find_secrets
+    from ship_guard.injection import neutralize, scan_text, significant
+    from ship_guard.secrets import find_secrets
 except ImportError:
-    sys.exit("haistack: import_knowledge.py needs the guard next to it (guard/haistack_guard), to look for secrets and "
-             "hidden instructions. Run it from a copy of the haistack repository.")
+    sys.exit("slop2ship: import_knowledge.py needs the guard next to it (guard/ship_guard), to look for secrets and "
+             "hidden instructions. Run it from a copy of the slop2ship repository.")
 
 MAX_BYTES = 2000000
 MAX_COLUMNS = 200
@@ -278,7 +278,7 @@ def files(source: str, skip: str) -> Iterator[str]:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    p = argparse.ArgumentParser(description="Turn company documents into haistack knowledge pages.")
+    p = argparse.ArgumentParser(description="Turn company documents into slop2ship knowledge pages.")
     p.add_argument("source", help="a file, or a folder with documents")
     p.add_argument("knowledge_base", help="your copy of the knowledge repository")
     p.add_argument("--owner", required=True, help="GitLab group or username that keeps these pages right")

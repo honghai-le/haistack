@@ -1,0 +1,35 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "slop2ship guard: check each tool call",
+      "trigger": "PreToolUse",
+      "matcher": "*",
+      "action": {"type": "command", "command": "/opt/slop2ship/venv/bin/ship-guard hook kiro pre --policy /etc/slop2ship/guard-policy.json"},
+      "timeout": 30,
+      "enabled": true
+    },
+    {
+      "name": "slop2ship guard: audit and scan each tool result",
+      "trigger": "PostToolUse",
+      "matcher": "*",
+      "action": {"type": "command", "command": "/opt/slop2ship/venv/bin/ship-guard hook kiro post --policy /etc/slop2ship/guard-policy.json"},
+      "timeout": 30,
+      "enabled": true
+    },
+    {
+      "name": "slop2ship guard: session start",
+      "trigger": "SessionStart",
+      "action": {"type": "command", "command": "/opt/slop2ship/venv/bin/ship-guard hook kiro session-start --policy /etc/slop2ship/guard-policy.json"},
+      "timeout": 10,
+      "enabled": true
+    },
+    {
+      "name": "slop2ship guard: session end",
+      "trigger": "SessionEnd",
+      "action": {"type": "command", "command": "/opt/slop2ship/venv/bin/ship-guard hook kiro session-end --policy /etc/slop2ship/guard-policy.json"},
+      "timeout": 10,
+      "enabled": true
+    }
+  ]
+}

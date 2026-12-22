@@ -1,7 +1,0 @@
-{
-  "name": "haistack",
-  "version": "0.1.0",
-  "description": "haistack SDLC skills: intake, analyze, design, develop, QA, merge request manager, release and learn, and a skill that finds the bottleneck. Each one ends at a human decision.",
-  "license": "Apache-2.0",
-  "keywords": ["sdlc", "gitlab", "guardrails", "human-in-the-loop"]
-}

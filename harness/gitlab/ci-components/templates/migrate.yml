@@ -1,6 +1,6 @@
-# haistack migrate component: the only place where a migration meets a real database (HS-306).
+# slop2ship migrate component: the only place where a migration meets a real database (HS-306).
 #
-#   default branch    haistack-migrate-<environment>   manual job in a protected environment (gate G5)
+#   default branch    slop2ship-migrate-<environment>   manual job in a protected environment (gate G5)
 #
 # Works with any host and any migration tool. Include it once for each environment, for example
 # staging and production. Only the approvers of the protected environment can approve, and GitLab
@@ -20,20 +20,20 @@ spec:
       default: deploy
     runner_tags:
       type: array
-      default: [haistack-deploy]
+      default: [slop2ship-deploy]
       description: A protected shell runner used only for deployments.
     command:
       default: ./scripts/migrate.sh
-      description: The command that runs the migrations. It is the same command that haistack-sandbox runs on the test database.
+      description: The command that runs the migrations. It is the same command that ship-sandbox runs on the test database.
 ---
-haistack-migrate-$[[ inputs.environment ]]:
+slop2ship-migrate-$[[ inputs.environment ]]:
   stage: $[[ inputs.stage ]]
   tags: $[[ inputs.runner_tags ]]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
       when: manual
   allow_failure: false
-  resource_group: haistack-deploy-$[[ inputs.environment ]]
+  resource_group: slop2ship-deploy-$[[ inputs.environment ]]
   environment:
     name: $[[ inputs.environment ]]
     deployment_tier: $[[ inputs.deployment_tier ]]

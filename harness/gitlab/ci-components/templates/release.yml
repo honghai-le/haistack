@@ -1,8 +1,8 @@
-# haistack release component: AWS CDK through GitLab with a human decision (HS-601).
+# slop2ship release component: AWS CDK through GitLab with a human decision (HS-601).
 #
-#   MR pipeline       haistack-cdk-diff       `cdk diff` on the MR (artifact "cdk diff") for review
-#   default branch    haistack-release-plan   `cdk synth` to cdk.out, then `cdk diff --app cdk.out`
-#   default branch    haistack-release-deploy manual job in a protected environment:
+#   MR pipeline       slop2ship-cdk-diff       `cdk diff` on the MR (artifact "cdk diff") for review
+#   default branch    slop2ship-release-plan   `cdk synth` to cdk.out, then `cdk diff --app cdk.out`
+#   default branch    slop2ship-release-deploy manual job in a protected environment:
 #                                             `cdk deploy --app cdk.out` deploys exactly what was diffed
 #
 # Only the approvers of the protected environment can approve, and only people with
@@ -16,11 +16,11 @@ spec:
       default: deploy
     runner_tags:
       type: array
-      default: [haistack]
+      default: [slop2ship]
       description: Shell runners for the diff and plan jobs.
     deploy_runner_tags:
       type: array
-      default: [haistack-deploy]
+      default: [slop2ship-deploy]
       description: A protected shell runner used only for deployments.
     cdk_dir:
       default: "."
@@ -42,19 +42,19 @@ spec:
     deploy_role_arn:
       description: Deploy role (trusted only for the default branch and protected environment).
     audit_bucket:
-      description: haistack audit bucket name (stack output AuditBucketName).
+      description: slop2ship audit bucket name (stack output AuditBucketName).
     audit_prefix:
       default: releases
     id_token_aud:
       default: sts.amazonaws.com
     python_bin:
-      default: /opt/haistack/venv/bin/python
+      default: /opt/slop2ship/venv/bin/python
     share_dir:
-      default: /opt/haistack/share
+      default: /opt/slop2ship/share
 ---
-.haistack-aws:
+.slop2ship-aws:
   id_tokens:
-    HAISTACK_AWS_ID_TOKEN:
+    SLOP2SHIP_AWS_ID_TOKEN:
       aud: $[[ inputs.id_token_aud ]]
   variables:
     AWS_REGION: $[[ inputs.aws_region ]]
@@ -62,20 +62,20 @@ spec:
     CDK_DISABLE_VERSION_CHECK: "true"
   before_script:
     - |
-      haistack_aws_login() {
+      slop2ship_aws_login() {
         unset AWS_PROFILE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
         local creds
         creds=$(aws sts assume-role-with-web-identity --role-arn "$1" \
           --role-session-name "gitlab-${CI_PROJECT_ID}-${CI_JOB_ID}" \
-          --web-identity-token "$HAISTACK_AWS_ID_TOKEN" --duration-seconds 3600 \
+          --web-identity-token "$SLOP2SHIP_AWS_ID_TOKEN" --duration-seconds 3600 \
           --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)
         read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN <<< "$creds"
         export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
         aws sts get-caller-identity --query Arn --output text
       }
 
-haistack-cdk-diff:
-  extends: .haistack-aws
+slop2ship-cdk-diff:
+  extends: .slop2ship-aws
   stage: $[[ inputs.plan_stage ]]
   tags: $[[ inputs.runner_tags ]]
   rules:
@@ -86,7 +86,7 @@ haistack-cdk-diff:
       cd "$[[ inputs.cdk_dir ]]"
       $[[ inputs.install_command ]]
       npx cdk synth --quiet -o cdk.out
-      haistack_aws_login "$[[ inputs.plan_role_arn ]]"
+      slop2ship_aws_login "$[[ inputs.plan_role_arn ]]"
       npx cdk diff --app cdk.out --no-change-set $[[ inputs.stacks ]] 2>&1 | tee "$CI_PROJECT_DIR/cdk-diff.txt"
   artifacts:
     when: always
@@ -94,8 +94,8 @@ haistack-cdk-diff:
     paths: [cdk-diff.txt]
     expire_in: 90 days
 
-haistack-release-plan:
-  extends: .haistack-aws
+slop2ship-release-plan:
+  extends: .slop2ship-aws
   stage: $[[ inputs.plan_stage ]]
   tags: $[[ inputs.runner_tags ]]
   rules:
@@ -107,7 +107,7 @@ haistack-release-plan:
       $[[ inputs.install_command ]]
       rm -rf cdk.out
       npx cdk synth --quiet -o cdk.out
-      haistack_aws_login "$[[ inputs.plan_role_arn ]]"
+      slop2ship_aws_login "$[[ inputs.plan_role_arn ]]"
       npx cdk diff --app cdk.out --no-change-set $[[ inputs.stacks ]] 2>&1 | tee "$CI_PROJECT_DIR/cdk-diff.txt"
       (cd cdk.out && find . -type f -print0 | sort -z | xargs -0 sha256sum) > "$CI_PROJECT_DIR/cdk-out.sha256"
   artifacts:
@@ -117,21 +117,21 @@ haistack-release-plan:
       - $[[ inputs.cdk_dir ]]/cdk.out/
     expire_in: 30 days
 
-haistack-release-deploy:
-  extends: .haistack-aws
+slop2ship-release-deploy:
+  extends: .slop2ship-aws
   stage: $[[ inputs.deploy_stage ]]
   tags: $[[ inputs.deploy_runner_tags ]]
   needs:
-    - job: haistack-release-plan
+    - job: slop2ship-release-plan
       artifacts: true
     # With the migrate component for this environment: the database first, then the code.
-    - job: haistack-migrate-$[[ inputs.environment ]]
+    - job: slop2ship-migrate-$[[ inputs.environment ]]
       optional: true
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
       when: manual
   allow_failure: false
-  resource_group: haistack-deploy-$[[ inputs.environment ]]
+  resource_group: slop2ship-deploy-$[[ inputs.environment ]]
   environment:
     name: $[[ inputs.environment ]]
     deployment_tier: $[[ inputs.deployment_tier ]]
@@ -143,10 +143,10 @@ haistack-release-deploy:
       (cd "$[[ inputs.cdk_dir ]]/cdk.out" && sha256sum --check --strict --quiet "$CI_PROJECT_DIR/cdk-out.sha256")
       expected=$(wc -l < "$CI_PROJECT_DIR/cdk-out.sha256")
       actual=$(cd "$[[ inputs.cdk_dir ]]/cdk.out" && find . -type f | wc -l)
-      if [ "$expected" != "$actual" ]; then echo "haistack: cdk.out has files that were not in the plan"; exit 1; fi
+      if [ "$expected" != "$actual" ]; then echo "slop2ship: cdk.out has files that were not in the plan"; exit 1; fi
       cd "$[[ inputs.cdk_dir ]]"
       $[[ inputs.install_command ]]
-      haistack_aws_login "$[[ inputs.deploy_role_arn ]]"
+      slop2ship_aws_login "$[[ inputs.deploy_role_arn ]]"
       set +e
       npx cdk deploy --app cdk.out $[[ inputs.stacks ]] --require-approval never --ci --progress events
       status=$?
@@ -157,7 +157,7 @@ haistack-release-deploy:
       aws s3api put-object --bucket "$[[ inputs.audit_bucket ]]" --key "$key" \
         --body "$CI_PROJECT_DIR/release-record.json" --content-type application/json \
         --checksum-algorithm SHA256 > /dev/null
-      echo "haistack: release record s3://$[[ inputs.audit_bucket ]]/$key"
+      echo "slop2ship: release record s3://$[[ inputs.audit_bucket ]]/$key"
       exit "$status"
   artifacts:
     when: always

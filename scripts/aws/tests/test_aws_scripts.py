@@ -1,4 +1,4 @@
-"""Run the haistack AWS scripts against a fake AWS CLI.
+"""Run the slop2ship AWS scripts against a fake AWS CLI.
 
 Run: python3 -m unittest discover -s scripts/aws/tests
 """
@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.dirname(HERE)
 GUARD_SRC = os.path.join(os.path.dirname(os.path.dirname(SCRIPTS)), "guard")
 BASH = shutil.which("bash")
-POLICY = "arn:aws:iam::111111111111:policy/haistack-kill-switch"
+POLICY = "arn:aws:iam::111111111111:policy/slop2ship-kill-switch"
 OFF = {"Version": "2012-10-17", "Statement": [{"Sid": "KillSwitchOff", "Effect": "Deny", "Action": ["bedrock:InvokeModel"],
                                                "Resource": "arn:aws:bedrock:eu-west-1:111111111111:kill-switch-is-off"}]}
 ON = {"Version": "2012-10-17", "Statement": [{"Sid": "KillSwitchOn", "Effect": "Deny", "Action": ["bedrock:Invoke*"], "Resource": "*"}]}
@@ -39,21 +39,21 @@ class ScriptTest(unittest.TestCase):
         with open(os.path.join(bin_dir, "aws"), "w", newline="\n") as f:
             f.write('#!/usr/bin/env bash\nexec python3 "%s" "$@"\n' % posix(os.path.join(HERE, "fake_aws.py")))
         # The real guard from this repository, so ship-audit.sh checks real hash chains.
-        with open(os.path.join(bin_dir, "haistack-guard"), "w", newline="\n") as f:
-            f.write('#!/usr/bin/env bash\nPYTHONPATH="%s" exec python3 -m haistack_guard "$@"\n' % posix(GUARD_SRC))
-        for name in ("aws", "haistack-guard"):
+        with open(os.path.join(bin_dir, "ship-guard"), "w", newline="\n") as f:
+            f.write('#!/usr/bin/env bash\nPYTHONPATH="%s" exec python3 -m ship_guard "$@"\n' % posix(GUARD_SRC))
+        for name in ("aws", "ship-guard"):
             os.chmod(os.path.join(bin_dir, name), 0o755)
         self.state_path = os.path.join(self.tmp, "state.json")
         self.save({
             "outputs": {"KillSwitchPolicyArn": POLICY, "AuditBucketName": "audit-bucket",
-                        "BedrockLogGroupName": "/haistack/bedrock-invocations",
-                        "BedrockLoggingRoleArn": "arn:aws:iam::111111111111:role/haistack-bedrock-logging"},
+                        "BedrockLogGroupName": "/slop2ship/bedrock-invocations",
+                        "BedrockLoggingRoleArn": "arn:aws:iam::111111111111:role/slop2ship-bedrock-logging"},
             "policy": {"default": "v1", "versions": [{"id": "v1", "doc": OFF, "created": "2026-12-01T00:00:00Z"}]},
         })
-        # MSYS2_ARG_CONV_EXCL stops Git Bash on Windows from rewriting /haistack/... log group
+        # MSYS2_ARG_CONV_EXCL stops Git Bash on Windows from rewriting /slop2ship/... log group
         # names into Windows paths. Linux and macOS ignore it.
         self.env = dict(os.environ, FAKE_AWS_STATE=self.state_path, AWS_REGION="eu-west-1",
-                        HAISTACK_GUARD=posix(os.path.join(bin_dir, "haistack-guard")), MSYS2_ARG_CONV_EXCL="/haistack")
+                        SLOP2SHIP_GUARD=posix(os.path.join(bin_dir, "ship-guard")), MSYS2_ARG_CONV_EXCL="/slop2ship")
         self.env["PATH"] = posix(bin_dir) + ":" + subprocess.run(
             [BASH, "-c", "printf %s \"$PATH\""], capture_output=True, text=True).stdout
 
@@ -93,7 +93,7 @@ class ScriptTest(unittest.TestCase):
         self.assertTrue(key.startswith("audit-bucket/alerts/manual/"))
         self.assertEqual(record["reason"], "agent pushed secrets")
         self.assertEqual(record["result"], "turned on")
-        self.assertIn("haistack-operator", record["by"])
+        self.assertIn("slop2ship-operator", record["by"])
         self.assertEqual(self.state()["objects"][key]["checksum"], "SHA256")
         r = self.run_script("kill-switch.sh", "on", "--reason", "again")
         self.assertIn("already on", r.stdout)
@@ -186,7 +186,7 @@ class ScriptTest(unittest.TestCase):
         r = self.run_script("enable-bedrock-logging.sh", "--text", "no")
         self.assertEqual(r.returncode, 0, r.stderr)
         cfg = self.state()["bedrock_logging"]
-        self.assertEqual(cfg["cloudWatchConfig"]["logGroupName"], "/haistack/bedrock-invocations")
+        self.assertEqual(cfg["cloudWatchConfig"]["logGroupName"], "/slop2ship/bedrock-invocations")
         self.assertFalse(cfg["textDataDeliveryEnabled"])
 
     def test_logging_does_not_replace_other_setting(self):
@@ -205,7 +205,7 @@ class ScriptTest(unittest.TestCase):
     def chain(self, count):
         """Text of a real guard audit file with COUNT chained records."""
         sys.path.insert(0, GUARD_SRC)
-        from haistack_guard.audit import AuditLog
+        from ship_guard.audit import AuditLog
         home = tempfile.mkdtemp(dir=self.tmp)
         log = AuditLog(home)
         for i in range(count):

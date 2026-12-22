@@ -1,4 +1,4 @@
-# haistack lab
+# slop2ship lab
 
 Two tools that show what to improve. People decide.
 

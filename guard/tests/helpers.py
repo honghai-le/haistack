@@ -11,7 +11,7 @@ import os
 import tempfile
 from typing import Any, Dict, Optional
 
-from haistack_guard.config import Context, load_policy, load_repo_policy
+from ship_guard.config import Context, load_policy, load_repo_policy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GUARD_DIR = os.path.dirname(HERE)
@@ -21,9 +21,9 @@ RULES_PATH = os.path.join(REPO, "rulebook", "rules.json")
 CORPUS = os.path.join(HERE, "corpus")
 
 FAKE = {
-    "AWS_KEY_ID": "AKIA" + "HAISTACKTEST" + "0000",
+    "AWS_KEY_ID": "AKIA" + "SLOP2SHIPTEST" + "000",
     "AWS_SECRET": "aws_secret_access_key = " + ("Ab1/" * 10),
-    "GITLAB_TOKEN": "glp" + "at-" + "haistackTEST" + "x" * 12,
+    "GITLAB_TOKEN": "glp" + "at-" + "slop2shipTEST" + "x" * 12,
     "GITHUB_TOKEN": "gh" + "p_" + "A" * 36,
     "PRIVATE_KEY": "-----BEGIN " + "RSA PRIVATE KEY-----",
     "SLACK_TOKEN": "xo" + "xb-" + "1" * 12,

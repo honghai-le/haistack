@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/honghai-le/haistack/lab/schema/failure-record.schema.json",
-  "title": "haistack failure record",
+  "$id": "https://github.com/honghai-le/slop2ship/lab/schema/failure-record.schema.json",
+  "title": "slop2ship failure record",
   "description": "One AI-assisted change that failed, with the human's feedback, the cause a human confirmed, and the harness change the harness owners decided on. lab/classify_failures.py --check enforces this schema and the extra rules in lab/README.md.",
   "type": "object",
   "additionalProperties": false,

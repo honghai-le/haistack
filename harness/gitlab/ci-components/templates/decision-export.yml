@@ -1,7 +1,7 @@
-# haistack decision export: copies who decided what in GitLab (approvals, merges,
-# haistack labels, override labels, deployments and their approvals) to the
-# audit bucket once a day. Use it in one small "haistack-audit" project per group,
-# with a pipeline schedule that sets HAISTACK_EXPORT=decisions.
+# slop2ship decision export: copies who decided what in GitLab (approvals, merges,
+# slop2ship labels, override labels, deployments and their approvals) to the
+# audit bucket once a day. Use it in one small "slop2ship-audit" project per group,
+# with a pipeline schedule that sets SLOP2SHIP_EXPORT=decisions.
 spec:
   inputs:
     stage:
@@ -10,29 +10,29 @@ spec:
       description: Full path of the GitLab group to export.
     runner_tags:
       type: array
-      default: [haistack]
+      default: [slop2ship]
     aws_region:
       description: Region of the audit bucket.
     export_role_arn:
       description: Role that can only write decision records to the audit bucket.
     audit_bucket:
-      description: haistack audit bucket name.
+      description: slop2ship audit bucket name.
     audit_prefix:
       default: decisions
     id_token_aud:
       default: sts.amazonaws.com
     python_bin:
-      default: /opt/haistack/venv/bin/python
+      default: /opt/slop2ship/venv/bin/python
     share_dir:
-      default: /opt/haistack/share
+      default: /opt/slop2ship/share
 ---
-haistack-decision-export:
+slop2ship-decision-export:
   stage: $[[ inputs.stage ]]
   tags: $[[ inputs.runner_tags ]]
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $HAISTACK_EXPORT == "decisions"
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SLOP2SHIP_EXPORT == "decisions"
   id_tokens:
-    HAISTACK_AWS_ID_TOKEN:
+    SLOP2SHIP_AWS_ID_TOKEN:
       aud: $[[ inputs.id_token_aud ]]
   variables:
     AWS_REGION: $[[ inputs.aws_region ]]
@@ -40,14 +40,14 @@ haistack-decision-export:
   script:
     - |
       set -euo pipefail
-      # HAISTACK_EXPORT_TOKEN: a protected, masked CI/CD variable (group access token, read_api).
+      # SLOP2SHIP_EXPORT_TOKEN: a protected, masked CI/CD variable (group access token, read_api).
       rm -rf decisions
       "$[[ inputs.python_bin ]]" "$[[ inputs.share_dir ]]/harness/gitlab/scripts/export_decisions.py" \
         --group "$[[ inputs.group ]]" --out decisions
       unset AWS_PROFILE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
       creds=$(aws sts assume-role-with-web-identity --role-arn "$[[ inputs.export_role_arn ]]" \
         --role-session-name "gitlab-${CI_PROJECT_ID}-${CI_JOB_ID}" \
-        --web-identity-token "$HAISTACK_AWS_ID_TOKEN" --duration-seconds 900 \
+        --web-identity-token "$SLOP2SHIP_AWS_ID_TOKEN" --duration-seconds 900 \
         --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)
       read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN <<< "$creds"
       export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
@@ -56,7 +56,7 @@ haistack-decision-export:
         aws s3api put-object --bucket "$[[ inputs.audit_bucket ]]" \
           --key "$[[ inputs.audit_prefix ]]/${group_key}/$(basename "$f")" \
           --body "$f" --checksum-algorithm SHA256 > /dev/null
-        echo "haistack: uploaded $(basename "$f")"
+        echo "slop2ship: uploaded $(basename "$f")"
       done
   artifacts:
     paths: [decisions/]

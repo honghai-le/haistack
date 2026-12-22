@@ -5,7 +5,7 @@
 
 ## Context
 
-The core of haistack is Claude Code that writes software inside a guarded harness, for the whole lifecycle. Small companies
+The core of slop2ship is Claude Code that writes software inside a guarded harness, for the whole lifecycle. Small companies
 and forward deployed engineers need that core on the first day. Two things stood in the way:
 
 - The guard looked at each command. It could not see what a program does after it starts.
@@ -13,7 +13,7 @@ and forward deployed engineers need that core on the first day. Two things stood
 
 ## Decision
 
-1. **Boundaries before questions.** Code runs in a throwaway container without network and keys (`haistack-sandbox`). The Claude Code
+1. **Boundaries before questions.** Code runs in a throwaway container without network and keys (`ship-sandbox`). The Claude Code
    sandbox is required, not optional. The guard stays as the layer that knows the rules and writes the log.
 2. **Real keys stay outside.** Git, signing and database keys are never in a place where the agent's code runs.
 3. **A real database is only for the pipeline**, after a person approves the release.

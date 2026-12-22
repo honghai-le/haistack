@@ -1,8 +1,8 @@
 {
-  "name": "haistack-infra",
+  "name": "slop2ship-infra",
   "version": "0.1.0",
   "private": true,
-  "description": "AWS CDK app for haistack: audit store (you choose the retention), model access with Bedrock Guardrails, alerting and kill switch.",
+  "description": "AWS CDK app for slop2ship: audit store (you choose the retention), model access with Bedrock Guardrails, alerting and kill switch.",
   "license": "Apache-2.0",
   "scripts": {
     "build": "tsc",

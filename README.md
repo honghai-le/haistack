@@ -1,15 +1,17 @@
-# haistack
+# slop2ship
 
 **Claude Code writes your software inside a guarded harness, from the first request to the release.** It works with GitLab and
 with the MCP servers you already have.
 
 AI proposes. People decide. Machines do the repeated work, enforce the rules, keep the data in, and record everything.
 
+The name says what it does: *slop* (quick AI code that nobody checked) goes in, and software that you can *ship* comes out.
+
 - **For small companies:** open source, and it starts with your biggest bottleneck, not with a big project.
 - **For forward deployed engineers:** a kit to understand a customer's process, find where work waits, and set up safe AI coding there.
 - **Kiro, GitLab Duo and AWS are optional.** The core runs without them.
 
-> Status: **v0.1, not production-tested.** The pieces have unit tests, but haistack has not run in
+> Status: **v0.1, not production-tested.** The pieces have unit tests, but slop2ship has not run in
 > a real organization yet. Read [Limits](#limits) and start with the [rollout plan](docs/rollout.md).
 
 ## Start with one question
@@ -28,12 +30,12 @@ one recommendation. A person decides. See [docs/bottleneck.md](docs/bottleneck.m
 ## Why a harness
 
 AI agents can write good code quickly. They also follow instructions hidden in issues, logs and web
-pages, leak secrets they read, and change things nobody approved. haistack lets a team use agents
+pages, leak secrets they read, and change things nobody approved. slop2ship lets a team use agents
 across many repositories while keeping these promises:
 
 1. **People decide.** Five decisions for a feature, three for a small bug: accept, (spec, design,) merge, release.
    Agents open draft MRs only. They cannot approve, merge, deploy or change the harness.
-2. **The model is not the security boundary.** haistack limits what the agent *can* do and does not watch each step.
+2. **The model is not the security boundary.** slop2ship limits what the agent *can* do and does not watch each step.
    Code runs in a throwaway container without network and keys. Your Git, signing and database keys stay outside. See
    [containment](docs/containment.md).
 3. **Data stays in.** Secrets are blocked or redacted before the model sees them. Tests use made-up data, never the real database.
@@ -86,16 +88,16 @@ tools from that label, and CI checks who set it. Your label names can differ: se
 [docs/board.md](docs/board.md).
 
 Details, stage by stage: [docs/lifecycle.md](docs/lifecycle.md). The stages come from what Microsoft, Meta, Anthropic and OpenAI
-publish, made into one model: [docs/stage-model.md](docs/stage-model.md). It also says what haistack does not have yet.
+publish, made into one model: [docs/stage-model.md](docs/stage-model.md). It also says what slop2ship does not have yet.
 
 ## How it protects you
 
 | Layer | What | Where |
 | --- | --- | --- |
-| 1. Rulebook | One set of rules (HS-xxx), rendered to every tool | [`rulebook/`](rulebook/rules.json), [docs/RULES.md](docs/RULES.md) |
+| 1. Rulebook | One set of rules (HS-xxx, HS for harness), rendered to every tool | [`rulebook/`](rulebook/rules.json), [docs/RULES.md](docs/RULES.md) |
 | 2. Guard | Hooks for Claude Code and Kiro: deny by default, shell parsing, secret and injection scanning, session taint, local kill switch, hash-chained audit log | [`guard/`](guard/) |
 | 3. MCP proxy | Pinned tool lists, allow/ask/deny per tool and argument, results scanned and redacted | [`guard/`](guard/), [docs/mcp.md](docs/mcp.md) |
-| 4. Sandboxes | The Claude Code sandbox for small commands, `haistack-sandbox` for running code, with a throwaway test database | [docs/containment.md](docs/containment.md) |
+| 4. Sandboxes | The Claude Code sandbox for small commands, `ship-sandbox` for running code, with a throwaway test database | [docs/containment.md](docs/containment.md) |
 | 5. Tool settings | Claude Code managed settings and MCP, Kiro hooks, agents and steering | [`harness/claude`](harness/claude/), [`harness/kiro`](harness/kiro/) |
 | 6. GitLab | CI components, security policies, protected branches and environments, Duo review instructions | [`harness/gitlab`](harness/gitlab/), [`templates/repo`](templates/repo/) |
 | 7. People | Six gates, decision packets, incident runbook, improvement loop | [docs](docs/) |
@@ -128,8 +130,8 @@ company data stays out of the context, and you keep your MCP servers. The limits
 | [`tools/render.py`](tools/render.py) | Renders the rulebook into AGENTS.md, Kiro steering, Duo instructions, the guard policy and docs |
 | [`tools/rename_labels.py`](tools/rename_labels.py) | Changes the board label names to yours, everywhere |
 | [`tools/add_mcp.py`](tools/add_mcp.py) | Connects any MCP server of yours, read-only, or removes one |
-| [`guard/`](guard/) | `haistack-guard`: hooks, MCP proxy, audit log, kill switch. `haistack-sandbox`: runs code in a throwaway container (Python 3.9+, no dependencies) |
-| [`plugins/haistack/`](plugins/haistack/) | Claude Code plugin: one skill per stage, and `bottleneck` |
+| [`guard/`](guard/) | `ship-guard`: hooks, MCP proxy, audit log, kill switch. `ship-sandbox`: runs code in a throwaway container (Python 3.9+, no dependencies) |
+| [`plugins/slop2ship/`](plugins/slop2ship/) | Claude Code plugin: one skill per stage, and `bottleneck` |
 | [`harness/`](harness/) | Claude Code, Kiro, GitLab and install files |
 | [`templates/repo/`](templates/repo/) | Files each application repository gets |
 | [`lab/`](lab/) | Find the bottleneck, failure records, schema and report |
@@ -142,9 +144,9 @@ Do this in a test GitLab group first ([rollout phase 0](docs/rollout.md)).
 
 1. **Bottleneck**: import your documents and measure where work waits ([docs/bottleneck.md](docs/bottleneck.md)). This needs no setup.
 2. **Machines**: build the guard wheel and run
-   [`harness/install/install-haistack.sh`](harness/install/README.md) on a workstation and a shell runner, with Docker for the
+   [`harness/install/install-slop2ship.sh`](harness/install/README.md) on a workstation and a shell runner, with Docker for the
    sandbox. Connect the tools you use with `tools/add_mcp.py`, and pin them with
-   `haistack-guard mcp-pin` ([docs/mcp.md](docs/mcp.md)).
+   `ship-guard mcp-pin` ([docs/mcp.md](docs/mcp.md)).
 3. **Claude Code**: fill in [`harness/claude`](harness/claude/README.md). Kiro is optional: [`harness/kiro`](harness/kiro/README.md).
 4. **GitLab**: set your board label names ([docs/board.md](docs/board.md)), publish the CI components, apply the security policies and run
    [`harness/gitlab/setup/harden-project.sh`](harness/gitlab/README.md) on a test project. Copy
@@ -175,16 +177,16 @@ CI runs all of them on every pull request and every push to `main` ([`.github/wo
 - **Not tested in a real organization yet.** Tool behavior (hooks, managed settings, guardrail
   headers, GitLab policies) changes between versions; test each in your setup.
 - **The Claude Code sandbox settings follow the documentation.** We have not tested them on a real Linux or macOS machine yet.
-  `haistack-sandbox` is tested with real containers in CI. More limits are in [docs/containment.md](docs/containment.md#limits-to-be-honest).
+  `ship-sandbox` is tested with real containers in CI. More limits are in [docs/containment.md](docs/containment.md#limits-to-be-honest).
 - **Hooks only protect where they are installed.** An agent on an unmanaged laptop with a personal
-  account is outside haistack. Use GitLab rights, network rules and runner tags to make the guarded
+  account is outside slop2ship. Use GitLab rights, network rules and runner tags to make the guarded
   path the only path.
 - **Injection detection is a heuristic.** It catches common attacks; it will miss some. The other
   layers (draft-only MRs, no write tools on tainted sessions, human gates) are there for that.
 - **GitLab cannot limit a label to a role.** Anyone who may edit issues can approve a spec or a
-  design. haistack makes sure that it is a person and records the name; your team checks that it is
+  design. slop2ship makes sure that it is a person and records the name; your team checks that it is
   the right person.
-- **GitLab Duo is outside the guard.** It runs on GitLab's servers and models. haistack limits
+- **GitLab Duo is outside the guard.** It runs on GitLab's servers and models. slop2ship limits
   it to review comments.
 - **Some GitLab features need Ultimate** (security policies, some approval rules). Check what your
   tier has; `harden-project.sh` reports what it could not set.

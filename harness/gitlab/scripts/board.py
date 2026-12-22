@@ -35,7 +35,7 @@ from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 LABELS = os.path.join(ROOT, "rulebook", "labels.json")
-OVERRIDE_PREFIX = "haistack-override-"
+OVERRIDE_PREFIX = "ship-override-"
 KINDS = ("phases", "statuses", "types")
 MOVES = ("approved", "mr_ready", "mr_passed", "mr_merged", "task_old")
 MOVES_WITHOUT_PHASE = ("approved", "task_old")

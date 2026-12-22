@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy finished guard audit files from this machine to the haistack audit bucket, where
+# Copy finished guard audit files from this machine to the slop2ship audit bucket, where
 # Object Lock keeps them for the retention you chose (retentionDays in infra/cdk.json).
 #
 #   ship-audit.sh --bucket NAME [--home DIR] [--include-today]
@@ -9,7 +9,7 @@
 # GuardWriterPolicyArn policy. Files go to guard/<aws user id>/<host>/<file>; IAM lets each
 # identity write only under its own user id, so one machine cannot overwrite another's.
 #
-# Before it copies, the script checks the hash chain of each file (haistack-guard audit
+# Before it copies, the script checks the hash chain of each file (ship-guard audit
 # verify). A broken chain is still copied, because it is evidence, and the script then
 # exits 2 so the timer reports a failure. Today's file is still being written, so it is
 # copied only with --include-today. The CloudWatch agent (cloudwatch-agent-guard.json)
@@ -19,9 +19,9 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 BUCKET=""
-HOME_DIR="${HAISTACK_HOME:-$HOME/.haistack}"
+HOME_DIR="${SLOP2SHIP_HOME:-$HOME/.slop2ship}"
 TODAY=""
-GUARD="${HAISTACK_GUARD:-haistack-guard}"
+GUARD="${SLOP2SHIP_GUARD:-ship-guard}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --bucket) BUCKET="${2:-}"; shift 2 ;;

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "name": "haistack guard policy",
+  "name": "slop2ship guard policy",
   "note": "Every rule_id here must exist in rulebook/rules.json. Tests check this. Change this file only by a reviewed MR approved by the harness owners.",
   "default_classification": "internal",
   "unknown_tool_decision": "ask",
@@ -98,7 +98,7 @@
       "**/*secret*.yaml",
       "**/*secret*.yml",
       "**/terraform.tfstate*",
-      "**/.haistack/**",
+      "**/.slop2ship/**",
       "**/proc/*/environ",
       "**/.config/gcloud/**",
       "**/.azure/**",
@@ -132,10 +132,10 @@
       "**/.pre-commit-config.yaml",
       "**/.vscode/tasks.json",
       "**/.vscode/settings.json",
-      "**/.haistack/**",
-      "**/haistack-guard*",
-      "**/haistack-sandbox*",
-      "**/haistack_guard/**",
+      "**/.slop2ship/**",
+      "**/ship-guard*",
+      "**/ship-sandbox*",
+      "**/ship_guard/**",
       "~/.bashrc",
       "~/.zshrc",
       "~/.profile",
@@ -266,17 +266,17 @@
     ],
     "contains_deny": [
       {
-        "text": "haistack-guard",
+        "text": "ship-guard",
         "rule_id": "HS-503",
-        "reason": "Commands that touch the haistack guard are blocked."
+        "reason": "Commands that touch the slop2ship guard are blocked."
       },
       {
-        "text": "haistack_guard",
+        "text": "ship_guard",
         "rule_id": "HS-503",
-        "reason": "Commands that touch the haistack guard are blocked."
+        "reason": "Commands that touch the slop2ship guard are blocked."
       },
       {
-        "text": ".haistack",
+        "text": ".slop2ship",
         "rule_id": "HS-503",
         "reason": "The guard state and audit folder is off limits."
       },
@@ -499,11 +499,11 @@
           "work-items create",
           "work-items update"
         ],
-        "args_regex": "(?i)(?:phase::analyze|phase::design|phase::develop|phase::qa|phase::review|phase::release|status::approved|status::done)(?![\\w-])|haistack-override-",
+        "args_regex": "(?i)(?:phase::analyze|phase::design|phase::develop|phase::qa|phase::review|phase::release|status::approved|status::done)(?![\\w-])|ship-override-",
         "decision": "deny",
         "rule_id": "HS-001",
         "severity": "high",
-        "reason": "These labels are human decisions: phase::analyze, phase::design, phase::develop, phase::qa, phase::review, phase::release, status::approved, status::done, haistack-override-*. A person sets them in GitLab, so GitLab records who decided. You may set the other board labels after the user confirms.",
+        "reason": "These labels are human decisions: phase::analyze, phase::design, phase::develop, phase::qa, phase::review, phase::release, status::approved, status::done, ship-override-*. A person sets them in GitLab, so GitLab records who decided. You may set the other board labels after the user confirms.",
         "generated_from": "rulebook/labels.json"
       },
       {
@@ -809,7 +809,7 @@
         "decision": "deny",
         "rule_id": "HS-105",
         "severity": "medium",
-        "reason": "Whoever starts a container can reach the network and every file on this machine. Use haistack-sandbox -- COMMAND, or ask the user to run it."
+        "reason": "Whoever starts a container can reach the network and every file on this machine. Use ship-sandbox -- COMMAND, or ask the user to run it."
       },
       {
         "commands": [
@@ -819,7 +819,7 @@
         "decision": "deny",
         "rule_id": "HS-105",
         "severity": "medium",
-        "reason": "Whoever starts a container can reach the network and every file on this machine. Use haistack-sandbox -- COMMAND, or ask the user to run it."
+        "reason": "Whoever starts a container can reach the network and every file on this machine. Use ship-sandbox -- COMMAND, or ask the user to run it."
       },
       {
         "commands": [
@@ -855,7 +855,7 @@
         "decision": "deny",
         "rule_id": "HS-306",
         "severity": "high",
-        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. This client could reach a real one."
+        "reason": "Agents use only the throwaway test database: ship-sandbox -- COMMAND. This client could reach a real one."
       },
       {
         "commands": [
@@ -898,7 +898,7 @@
         "decision": "deny",
         "rule_id": "HS-306",
         "severity": "high",
-        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
+        "reason": "Agents use only the throwaway test database: ship-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
       },
       {
         "commands": [
@@ -978,7 +978,7 @@
         "decision": "deny",
         "rule_id": "HS-306",
         "severity": "high",
-        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
+        "reason": "Agents use only the throwaway test database: ship-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
       },
       {
         "commands": [
@@ -997,7 +997,7 @@
         "decision": "deny",
         "rule_id": "HS-306",
         "severity": "high",
-        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
+        "reason": "Agents use only the throwaway test database: ship-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
       },
       {
         "commands": [
@@ -1010,7 +1010,7 @@
         "decision": "deny",
         "rule_id": "HS-306",
         "severity": "high",
-        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
+        "reason": "Agents use only the throwaway test database: ship-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
       },
       {
         "commands": [
@@ -1032,7 +1032,7 @@
         "decision": "ask",
         "rule_id": "HS-306",
         "severity": "medium",
-        "reason": "This script name looks like a database step. Run it as haistack-sandbox -- COMMAND, or the user confirms."
+        "reason": "This script name looks like a database step. Run it as ship-sandbox -- COMMAND, or the user confirms."
       },
       {
         "commands": [
@@ -1046,7 +1046,7 @@
         "decision": "ask",
         "rule_id": "HS-306",
         "severity": "medium",
-        "reason": "This script name looks like a database step. Run it as haistack-sandbox -- COMMAND, or the user confirms."
+        "reason": "This script name looks like a database step. Run it as ship-sandbox -- COMMAND, or the user confirms."
       },
       {
         "commands": [
@@ -1062,7 +1062,7 @@
         "decision": "ask",
         "rule_id": "HS-306",
         "severity": "medium",
-        "reason": "This script name looks like a database step. Run it as haistack-sandbox -- COMMAND, or the user confirms."
+        "reason": "This script name looks like a database step. Run it as ship-sandbox -- COMMAND, or the user confirms."
       },
       {
         "commands": [
@@ -1463,11 +1463,11 @@
               "update_*",
               "reply_to_*"
             ],
-            "any_string_matches": "(?i)(?:phase::analyze|phase::design|phase::develop|phase::qa|phase::review|phase::release|status::approved|status::done)(?![\\w-])|haistack-override-",
+            "any_string_matches": "(?i)(?:phase::analyze|phase::design|phase::develop|phase::qa|phase::review|phase::release|status::approved|status::done)(?![\\w-])|ship-override-",
             "decision": "deny",
             "rule_id": "HS-001",
             "severity": "high",
-            "reason": "These labels are human decisions: phase::analyze, phase::design, phase::develop, phase::qa, phase::review, phase::release, status::approved, status::done, haistack-override-*. A person sets them in GitLab, so GitLab records who decided. You may set the other board labels after the user confirms.",
+            "reason": "These labels are human decisions: phase::analyze, phase::design, phase::develop, phase::qa, phase::review, phase::release, status::approved, status::done, ship-override-*. A person sets them in GitLab, so GitLab records who decided. You may set the other board labels after the user confirms.",
             "generated_from": "rulebook/labels.json"
           }
         ]

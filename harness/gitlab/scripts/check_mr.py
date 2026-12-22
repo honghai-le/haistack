@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""haistack checks for AI-assisted merge requests (runs in GitLab CI).
+"""slop2ship checks for AI-assisted merge requests (runs in GitLab CI).
 
 The checks are deterministic. They do not ask a model anything.
 
     python3 check_mr.py [--issue-check required|warn|off] [--max-lines 400]
                         [--registry npm.example.com] [--ai-account ai-bot]
-                        [--labels labels.json] [--report haistack-mr-report.json]
+                        [--labels labels.json] [--report slop2ship-mr-report.json]
 
 The linked issue must show that people accepted it, approved its spec and approved
 its design (HS-005). board.py reads that from the label events of the issue. Bugs and
@@ -19,14 +19,14 @@ Exit codes: 0 pass, 1 a blocking rule failed, 3 only warnings (the CI job
 uses ``allow_failure: exit_codes: [3]`` so warnings show without blocking).
 
 A human can override a blocking finding by adding the label
-``haistack-override-<rule id>``. The override counts only when the GitLab API
+``ship-override-<rule id>``. The override counts only when the GitLab API
 shows that a person who is not the MR author and not an AI account added it.
 GitLab keeps that label event, so the decision has a name on it.
 
 Reads the predefined CI variables of a merge request pipeline. The optional
-variable HAISTACK_READ_API_TOKEN (a ``read_api`` token) lets the script read
+variable SLOP2SHIP_READ_API_TOKEN (a ``read_api`` token) lets the script read
 the full MR description, issue labels and label events.
-Standard library and the haistack guard package only.
+Standard library and the slop2ship guard package only.
 """
 from __future__ import annotations
 
@@ -42,11 +42,11 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 try:
-    import haistack_guard  # noqa: F401  (installed on the runner)
-except ImportError:  # running from a checkout of the haistack repository
+    import ship_guard  # noqa: F401  (installed on the runner)
+except ImportError:  # running from a checkout of the slop2ship repository
     sys.path.insert(0, os.path.join(ROOT, "guard"))
-from haistack_guard.globmatch import glob_match  # noqa: E402
-from haistack_guard.injection import neutralize, scan_text  # noqa: E402
+from ship_guard.globmatch import glob_match  # noqa: E402
+from ship_guard.injection import neutralize, scan_text  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import board  # noqa: E402
@@ -54,7 +54,7 @@ import board  # noqa: E402
 EXIT_OK, EXIT_BLOCK, EXIT_WARN = 0, 1, 3
 REPO_POLICY = ".ai-policy.json"
 MAX_PAGES = 50
-AI_LABEL = "haistack::ai-assisted"
+AI_LABEL = "ship::ai-assisted"
 OVERRIDE_PREFIX = board.OVERRIDE_PREFIX
 
 AI_TRAILER = re.compile(
@@ -392,7 +392,7 @@ def check_description(description: str, truncated: bool) -> List[Finding]:
     out: List[Finding] = []
     if not DECISION_PACKET.search(description):
         out.append(Finding("HS-002", "warn", "no '## Decision packet' section in the MR description"
-                           + (" (the description is truncated; set HAISTACK_READ_API_TOKEN)" if truncated else "")))
+                           + (" (the description is truncated; set SLOP2SHIP_READ_API_TOKEN)" if truncated else "")))
     if not AC_ID.search(description):
         out.append(Finding("HS-402", "warn", "the MR description does not map acceptance criteria (AC-1, AC-2 ...) to tests"))
     for f in scan_text(description):
@@ -410,7 +410,7 @@ def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Opt
     base = env.get("CI_MERGE_REQUEST_DIFF_BASE_SHA", "")
     head = env.get("CI_COMMIT_SHA", "HEAD")
     if not iid or not base:
-        print("haistack: not a merge request pipeline; nothing to check")
+        print("slop2ship: not a merge request pipeline; nothing to check")
         return EXIT_OK, {"skipped": "not a merge request pipeline"}
     labels = [l for l in env.get("CI_MERGE_REQUEST_LABELS", "").split(",") if l]
     description = env.get("CI_MERGE_REQUEST_DESCRIPTION", "")
@@ -426,7 +426,7 @@ def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Opt
     ch = read_change(cwd, base, head)
     branch = env.get("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME", "")
     if not is_ai_assisted(labels, ch.messages, branch):
-        print("haistack: not an AI-assisted MR (no %s label, ai/ branch or AI commit trailer); AI checks skipped" % AI_LABEL)
+        print("slop2ship: not an AI-assisted MR (no %s label, ai/ branch or AI commit trailer); AI checks skipped" % AI_LABEL)
         return EXIT_OK, {"ai_assisted": False}
 
     findings: List[Finding] = []
@@ -442,7 +442,7 @@ def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Opt
         level = "block" if args.issue_check == "required" else "warn"
         if not api:
             findings.append(Finding("HS-005", level, "cannot check who approved the linked issue: set the CI/CD "
-                                    "variable HAISTACK_READ_API_TOKEN (read_api)"))
+                                    "variable SLOP2SHIP_READ_API_TOKEN (read_api)"))
         else:
             kanban = labels_file or board.load()
             author = ((mr.get("author") or {}).get("username") or "")
@@ -478,7 +478,7 @@ def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Opt
     overrides = [l for l in labels if l.startswith(OVERRIDE_PREFIX)]
     if overrides:
         if not api:
-            notes.append("override labels are ignored without HAISTACK_READ_API_TOKEN: " + ", ".join(overrides))
+            notes.append("override labels are ignored without SLOP2SHIP_READ_API_TOKEN: " + ", ".join(overrides))
         else:
             events = api.get("projects/%s/merge_requests/%s/resource_label_events?per_page=100" % (project_ref(project_id), iid))
             author = ((mr.get("author") or {}).get("username") or "").lower()
@@ -501,10 +501,10 @@ def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Opt
     for n in notes:
         print("note: " + n)
     if blocking:
-        print("\nhaistack: %d blocking finding(s). Fix them, or a person who is not the MR author adds the label "
+        print("\nslop2ship: %d blocking finding(s). Fix them, or a person who is not the MR author adds the label "
               "%s<rule id> to accept the risk." % (len(blocking), OVERRIDE_PREFIX))
     elif not findings:
-        print("haistack: all AI-assisted MR checks passed")
+        print("slop2ship: all AI-assisted MR checks passed")
     code = EXIT_BLOCK if blocking else (EXIT_WARN if warnings else EXIT_OK)
     return code, {"ai_assisted": True, "findings": [f.as_dict() for f in findings], "notes": notes,
                   "merge_request": iid, "commit": head, "exit_code": code}
@@ -525,24 +525,24 @@ def load_groups(rulebook: Optional[str]) -> Dict[str, List[str]]:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("--rulebook", help="rules.json (default: the haistack rulebook next to this script)")
-    p.add_argument("--labels", help="labels.json (default: the haistack board labels next to the rulebook)")
+    p.add_argument("--rulebook", help="rules.json (default: the slop2ship rulebook next to this script)")
+    p.add_argument("--labels", help="labels.json (default: the slop2ship board labels next to the rulebook)")
     p.add_argument("--issue-check", default="required", choices=["required", "warn", "off"])
     p.add_argument("--max-lines", type=int, default=400)
     p.add_argument("--registry", action="append", default=[], help="approved package registry host (repeatable)")
     p.add_argument("--ai-account", action="append",
-                   default=[a for a in os.environ.get("HAISTACK_AI_ACCOUNTS", "").split(",") if a],
+                   default=[a for a in os.environ.get("SLOP2SHIP_AI_ACCOUNTS", "").split(",") if a],
                    help="GitLab username of an AI service account (repeatable)")
-    p.add_argument("--report", default="haistack-mr-report.json")
+    p.add_argument("--report", default="slop2ship-mr-report.json")
     p.add_argument("--cwd", default=".")
     args = p.parse_args(argv)
     env = dict(os.environ)
-    token = env.get("HAISTACK_READ_API_TOKEN", "")
+    token = env.get("SLOP2SHIP_READ_API_TOKEN", "")
     api = Api(env.get("CI_API_V4_URL", ""), token) if token and env.get("CI_API_V4_URL") else None
     try:
         code, report = run_checks(env, args.cwd, args, api, load_groups(args.rulebook), board.load(args.labels))
     except Exception as exc:  # noqa: BLE001 - fail closed with a readable reason
-        print("haistack: the MR check failed (%s: %s); failing closed" % (type(exc).__name__, exc))
+        print("slop2ship: the MR check failed (%s: %s); failing closed" % (type(exc).__name__, exc))
         code, report = EXIT_BLOCK, {"error": "%s: %s" % (type(exc).__name__, exc)}
     with open(args.report, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)

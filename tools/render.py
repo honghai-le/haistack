@@ -5,13 +5,13 @@ One rulebook, many readers ("converge rules"):
 
 * docs/RULES.md                                   people
 * templates/repo/AGENTS.md (marker block)         Claude Code, Kiro, any agent
-* harness/kiro/steering/haistack-rules.md         Kiro steering (always included)
+* harness/kiro/steering/slop2ship-rules.md         Kiro steering (always included)
 * harness/gitlab/duo/mr-review-instructions.yaml  GitLab Duo code review
   (and the copy in templates/repo/.gitlab/duo/)
 
 and the stage skills into Kiro steering, so both tools follow the same steps:
 
-* plugins/haistack/skills/<name>/SKILL.md  ->  harness/kiro/steering/haistack-<name>.md
+* plugins/slop2ship/skills/<name>/SKILL.md  ->  harness/kiro/steering/slop2ship-<name>.md
 
 and the board labels (rulebook/labels.json) into the guard policy, so the guard blocks
 AI tools from every label that only a person may set. It also checks that every board
@@ -37,27 +37,27 @@ import board  # noqa: E402
 
 RULES = os.path.join(ROOT, "rulebook", "rules.json")
 POLICY = os.path.join(ROOT, "harness", "policy", "guard-policy.json")
-SKILLS = os.path.join(ROOT, "plugins", "haistack", "skills")
+SKILLS = os.path.join(ROOT, "plugins", "slop2ship", "skills")
 ALWAYS_SKILLS = {"decision-packet"}
 SKIP_DIRS = {".git", "node_modules", "cdk.out", "__pycache__", "dist", "build", ".venv"}
 SKIP_FILES = {"rename_labels.py"}  # its examples use names that do not exist
 TEXT_FILES = (".md", ".json", ".yml", ".yaml", ".py", ".sh", ".ts")
-START = "<!-- haistack:rules:start -->"
-END = "<!-- haistack:rules:end -->"
+START = "<!-- slop2ship:rules:start -->"
+END = "<!-- slop2ship:rules:end -->"
 LEVELS = {"block", "warn"}
 ENFORCERS = {
-    "guard": "haistack-guard hook (Claude Code, Kiro)",
-    "mcp-proxy": "haistack-guard MCP proxy",
+    "guard": "ship-guard hook (Claude Code, Kiro)",
+    "mcp-proxy": "ship-guard MCP proxy",
     "managed-settings": "Claude Code managed settings",
-    "sandbox": "Claude Code OS sandbox and haistack-sandbox",
+    "sandbox": "Claude Code OS sandbox and ship-sandbox",
     "kiro-org": "Kiro organization settings",
     "gitlab": "GitLab protected branches, approvals and environments",
     "ci": "GitLab CI verify component",
     "duo-review": "GitLab Duo code review instructions",
     "aws": "AWS IAM and Bedrock guardrail",
     "bedrock": "Amazon Bedrock guardrail",
-    "skills": "haistack skills and steering",
-    "lab": "haistack improvement lab",
+    "skills": "slop2ship skills and steering",
+    "lab": "slop2ship improvement lab",
 }
 GENERATED = "Generated from rulebook/rules.json by tools/render.py. Do not edit by hand."
 
@@ -111,7 +111,7 @@ def validate(book: Dict[str, Any]) -> None:
 
 def render_rules_md(book: Dict[str, Any]) -> str:
     lines = [
-        "# haistack rules",
+        "# slop2ship rules",
         "",
         "<!-- %s -->" % GENERATED,
         "",
@@ -143,7 +143,7 @@ def render_rules_md(book: Dict[str, Any]) -> str:
 
 def render_agent_block(book: Dict[str, Any]) -> str:
     lines = [START, "<!-- %s -->" % GENERATED, "",
-             "## haistack rules (v%s)" % book["version"], "",
+             "## slop2ship rules (v%s)" % book["version"], "",
              "These rules always apply. The harness also enforces the **block** rules with tools, so trying another way "
              "will not work and is logged.", ""]
     for r in book["rules"]:
@@ -206,10 +206,10 @@ def render_skill_steering(name: str, text: str) -> str:
         raise RulebookError("skill %s: front matter needs name: %s and a description" % (name, name))
     inclusion = "always" if name in ALWAYS_SKILLS else "manual"
     head = ["---", "inclusion: " + inclusion, "---", "",
-            "<!-- Generated from plugins/haistack/skills/%s/SKILL.md by tools/render.py. Do not edit by hand. -->"
+            "<!-- Generated from plugins/slop2ship/skills/%s/SKILL.md by tools/render.py. Do not edit by hand. -->"
             % name, ""]
     if inclusion == "manual":
-        head += ["Use this steering with `#haistack-%s` in Kiro chat. %s" % (name, meta["description"]), ""]
+        head += ["Use this steering with `#slop2ship-%s` in Kiro chat. %s" % (name, meta["description"]), ""]
     return "\n".join(head) + "\n" + body
 
 
@@ -282,13 +282,13 @@ def outputs(book: Dict[str, Any], kanban: board.Board) -> List[Tuple[str, str]]:
         skill_path = os.path.join(SKILLS, name, "SKILL.md")
         if os.path.isfile(skill_path):
             with open(skill_path, "r", encoding="utf-8") as f:
-                skills.append((os.path.join(ROOT, "harness", "kiro", "steering", "haistack-%s.md" % name),
+                skills.append((os.path.join(ROOT, "harness", "kiro", "steering", "slop2ship-%s.md" % name),
                                render_skill_steering(name, f.read())))
     return skills + [
         (POLICY, policy),
         (os.path.join(ROOT, "docs", "RULES.md"), render_rules_md(book)),
         (agents_path, agents),
-        (os.path.join(ROOT, "harness", "kiro", "steering", "haistack-rules.md"), render_kiro_steering(book)),
+        (os.path.join(ROOT, "harness", "kiro", "steering", "slop2ship-rules.md"), render_kiro_steering(book)),
         (os.path.join(ROOT, "harness", "gitlab", "duo", "mr-review-instructions.yaml"), render_duo(book)),
         (os.path.join(ROOT, "templates", "repo", ".gitlab", "duo", "mr-review-instructions.yaml"), render_duo(book)),
     ]

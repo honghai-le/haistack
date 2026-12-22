@@ -15,8 +15,8 @@ by the harness owners and security, written down.
   alarms fire; the responder writes alert records; `ship-audit.sh` and the CloudWatch agent work.
 - Run the guard test suite on your runner image, and the Kiro hook test from
   `harness/kiro/README.md` with your Kiro version.
-- Connect the tools your team uses (`tools/add_mcp.py`), review the tool lists and pin them (`haistack-guard mcp-pin`).
-- Put the label names of your GitLab board into haistack ([board.md](board.md)), before anything is
+- Connect the tools your team uses (`tools/add_mcp.py`), review the tool lists and pin them (`ship-guard mcp-pin`).
+- Put the label names of your GitLab board into slop2ship ([board.md](board.md)), before anything is
   installed: the guard policy and the CI checks are built from them.
 
 Exit: every check above passes, and the incident drill (`docs/incident-response.md`) takes less

@@ -4,10 +4,10 @@ import * as kms from 'aws-cdk-lib/aws-kms';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import { Construct } from 'constructs';
 import { PREFIX } from './audit-store';
-import { AppProject, HaistackConfig, pathKey } from './config';
+import { AppProject, Slop2ShipConfig, pathKey } from './config';
 
 export interface GitLabOidcProps {
-  readonly config: HaistackConfig;
+  readonly config: Slop2ShipConfig;
   readonly auditBucket: s3.IBucket;
   readonly key: kms.IKey;
 }

@@ -3,14 +3,14 @@
 
 GitLab is where people decide: they accept issues, approve specs, designs and MRs,
 merge, add override labels and approve deployments. This script copies who
-decided what, and when, into files that the CI job uploads to the haistack
+decided what, and when, into files that the CI job uploads to the slop2ship
 audit bucket (S3 Object Lock). So the decision record does not depend on
 GitLab's own retention or tier.
 
     python3 export_decisions.py --group my-group [--since 2026-12-20T00:00:00Z]
                                 [--until 2026-12-21T00:00:00Z] [--out decisions]
 
-Default window: the previous full UTC day. Needs HAISTACK_EXPORT_TOKEN (a
+Default window: the previous full UTC day. Needs SLOP2SHIP_EXPORT_TOKEN (a
 group access token with ``read_api``) and CI_API_V4_URL. Only GET requests.
 It keeps usernames, ids, labels, titles and times. It does not copy
 descriptions, comments, code or e-mail addresses.
@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import board  # noqa: E402
 from check_mr import Api, project_ref  # noqa: E402
 
-DECISION_LABEL_PREFIXES = ("haistack::", board.OVERRIDE_PREFIX)
+DECISION_LABEL_PREFIXES = ("ship::", board.OVERRIDE_PREFIX)
 
 
 def user(obj: Any) -> Optional[str]:
@@ -94,7 +94,7 @@ class Exporter:
                              "source_branch", "target_branch"])
             data.update({"author": user(mr.get("author")), "merged_by": user(mr.get("merge_user") or mr.get("merged_by")),
                          "closed_by": user(mr.get("closed_by")),
-                         "ai_assisted": "haistack::ai-assisted" in (mr.get("labels") or [])})
+                         "ai_assisted": "ship::ai-assisted" in (mr.get("labels") or [])})
             approvals = self.optional("projects/%s/merge_requests/%s/approvals" % (project_ref(pid), iid)) or {}
             data["approved_by"] = [user(a.get("user")) for a in approvals.get("approved_by") or []]
             self.add("merge_request", data)
@@ -172,11 +172,11 @@ def main(argv: Optional[Sequence[str]] = None, api_factory: Optional[Callable[[s
     p.add_argument("--since")
     p.add_argument("--until")
     p.add_argument("--out", default="decisions")
-    p.add_argument("--labels", help="labels.json (default: the haistack board labels next to the rulebook)")
+    p.add_argument("--labels", help="labels.json (default: the slop2ship board labels next to the rulebook)")
     args = p.parse_args(argv)
-    token, base = os.environ.get("HAISTACK_EXPORT_TOKEN", ""), os.environ.get("CI_API_V4_URL", "")
+    token, base = os.environ.get("SLOP2SHIP_EXPORT_TOKEN", ""), os.environ.get("CI_API_V4_URL", "")
     if not token or not base:
-        print("export_decisions: set HAISTACK_EXPORT_TOKEN and CI_API_V4_URL", file=sys.stderr)
+        print("export_decisions: set SLOP2SHIP_EXPORT_TOKEN and CI_API_V4_URL", file=sys.stderr)
         return 2
     since, until = window(args.since, args.until)
     api = (api_factory or Api)(base, token)

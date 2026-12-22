@@ -12,9 +12,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "guard"))
 import add_mcp  # noqa: E402
-from haistack_guard.config import Context, load_policy  # noqa: E402
-from haistack_guard.normalize import normalize  # noqa: E402
-from haistack_guard.policy import evaluate  # noqa: E402
+from ship_guard.config import Context, load_policy  # noqa: E402
+from ship_guard.normalize import normalize  # noqa: E402
+from ship_guard.policy import evaluate  # noqa: E402
 
 FILES = (add_mcp.POLICY, add_mcp.CLAUDE, add_mcp.KIRO, add_mcp.REPO)
 

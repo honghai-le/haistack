@@ -29,7 +29,7 @@
     "status": "done",
     "decided_by": "harness-owner-b",
     "date": "2026-12-05",
-    "merge_request": "https://gitlab.example.com/your-group/haistack/-/merge_requests/12",
+    "merge_request": "https://gitlab.example.com/your-group/slop2ship/-/merge_requests/12",
     "note": "Accepted for analyze and QA. Review again at the next quarterly report."
   }
 }

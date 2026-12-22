@@ -25,6 +25,6 @@
   },
   "owners": {
     "service": "@your-group/service-owners",
-    "harness": "@your-group/haistack-owners"
+    "harness": "@your-group/slop2ship-owners"
   }
 }

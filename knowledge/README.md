@@ -32,8 +32,8 @@ Import what you have:
 python3 import_knowledge.py ./company-documents ./knowledge-base --owner team-ops --classification internal --dry-run
 ```
 
-`import_knowledge.py` needs the guard (`guard/haistack_guard`) next to this folder, to find secrets and hidden instructions. Run it from a copy of
-haistack.
+`import_knowledge.py` needs the guard (`guard/ship_guard`) next to this folder, to find secrets and hidden instructions. Run it from a copy of
+slop2ship.
 
 CI job for the knowledge repository:
 

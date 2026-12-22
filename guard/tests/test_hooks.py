@@ -17,8 +17,8 @@ class HookProcessTest(unittest.TestCase):
 
     def run_hook(self, engine, event, payload, policy=POLICY_PATH):  # type: ignore[no-untyped-def]
         env = dict(os.environ, PYTHONPATH=GUARD_DIR)
-        env.pop("HAISTACK_KILL_SWITCH", None)
-        cmd = [sys.executable, "-m", "haistack_guard", "hook", engine, event, "--policy", policy,
+        env.pop("SLOP2SHIP_KILL_SWITCH", None)
+        cmd = [sys.executable, "-m", "ship_guard", "hook", engine, event, "--policy", policy,
                "--home", self.box.home]
         data = payload if isinstance(payload, str) else json.dumps(payload)
         return subprocess.run(cmd, input=data.encode(), capture_output=True, timeout=60, env=env)
@@ -73,7 +73,7 @@ class HookProcessTest(unittest.TestCase):
 
     def test_claude_session_start_context(self) -> None:
         p = self.run_hook("claude", "session-start", self.claude("SessionStart", source="startup"))
-        self.assertIn("haistack guard is active", json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("slop2ship guard is active", json.loads(p.stdout)["hookSpecificOutput"]["additionalContext"])
 
     def test_kiro_blocks_with_exit_2(self) -> None:
         payload = {"tool_name": "execute_bash", "tool_input": {"command": "cat .env"}, "cwd": self.box.project}

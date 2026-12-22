@@ -1,5 +1,5 @@
 # Example pipeline for a service repository.
-# The haistack verify jobs come from the group's pipeline execution policy, so they are
+# The slop2ship verify jobs come from the group's pipeline execution policy, so they are
 # not listed here and the project cannot remove them. CODEOWNERS makes harness owners
 # review every change to this file (HS-003).
 stages: [build, test, deploy]
@@ -15,24 +15,24 @@ workflow:
 # Pin components to a reviewed version, never to a branch.
 # include:
 #   # The project has a database: a person approves, then this job runs the migrations. Once for each environment.
-#   - component: $CI_SERVER_FQDN/your-group/haistack-ci/migrate@0.1.0
+#   - component: $CI_SERVER_FQDN/your-group/slop2ship-ci/migrate@0.1.0
 #     inputs:
 #       environment: production
 #       command: ./scripts/migrate.sh
 #
 #   # The project deploys with AWS CDK: use this instead of the "deploy-production" job below.
-#   - component: $CI_SERVER_FQDN/your-group/haistack-ci/release@0.1.0
+#   - component: $CI_SERVER_FQDN/your-group/slop2ship-ci/release@0.1.0
 #     inputs:
 #       cdk_dir: infra
 #       environment: production
 #       aws_region: eu-west-1
-#       plan_role_arn: arn:aws:iam::111111111111:role/haistack-app-plan
-#       deploy_role_arn: arn:aws:iam::111111111111:role/haistack-app-deploy
-#       audit_bucket: <AuditBucketName output of the haistack stack>
+#       plan_role_arn: arn:aws:iam::111111111111:role/slop2ship-app-plan
+#       deploy_role_arn: arn:aws:iam::111111111111:role/slop2ship-app-deploy
+#       audit_bucket: <AuditBucketName output of the slop2ship stack>
 
 unit-tests:
   stage: test
-  tags: [haistack]
+  tags: [slop2ship]
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -44,17 +44,17 @@ unit-tests:
 # default branch only, and an environment that a release approver opens (gate G5).
 deploy-production:
   stage: deploy
-  tags: [haistack-deploy]
+  tags: [slop2ship-deploy]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
       when: manual
   allow_failure: false
-  resource_group: haistack-deploy-production
+  resource_group: slop2ship-deploy-production
   environment:
     name: production
   needs:
     - job: unit-tests
-    - job: haistack-migrate-production
+    - job: slop2ship-migrate-production
       optional: true
   script:
     - ./scripts/deploy.sh

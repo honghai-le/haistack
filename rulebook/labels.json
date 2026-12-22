@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "The GitLab board labels that haistack reads. To use your own names, run tools/rename_labels.py; it changes this file and every other file that uses a name. set_by says who may set a label: the guard blocks AI tools from every label marked person. docs/board.md explains the other fields.",
+  "note": "The GitLab board labels that slop2ship reads. To use your own names, run tools/rename_labels.py; it changes this file and every other file that uses a name. set_by says who may set a label: the guard blocks AI tools from every label marked person. docs/board.md explains the other fields.",
   "phases": [
     {"name": "phase::intake", "set_by": "anyone", "color": "#1f75cb", "description": "Stage 1: the request. A person accepts it (G1)."},
     {"name": "phase::analyze", "set_by": "person", "color": "#1f75cb", "description": "Stage 2: what must be true. A person approves the spec (G2)."},

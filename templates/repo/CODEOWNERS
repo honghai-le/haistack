@@ -4,7 +4,7 @@
 * @your-group/service-owners
 
 # Harness files: an agent may not change them (HS-003) and a harness owner must approve.
-[haistack harness][1] @your-group/haistack-owners
+[slop2ship harness][1] @your-group/slop2ship-owners
 /.gitlab-ci.yml
 /.gitlab/
 /CODEOWNERS

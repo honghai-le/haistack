@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping. haistack protects code and data, so changes get careful review.
+Thank you for helping. slop2ship protects code and data, so changes get careful review.
 
 ## Before you start
 

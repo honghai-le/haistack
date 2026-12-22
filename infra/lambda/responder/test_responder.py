@@ -1,21 +1,21 @@
-"""Tests for the haistack responder. Run: python3 -m unittest discover -s infra/lambda/responder"""
+"""Tests for the slop2ship responder. Run: python3 -m unittest discover -s infra/lambda/responder"""
 import datetime
 import json
 import unittest
 
 import responder
 
-POLICY = "arn:aws:iam::111111111111:policy/haistack-kill-switch"
+POLICY = "arn:aws:iam::111111111111:policy/slop2ship-kill-switch"
 OFF = {"Version": "2012-10-17", "Statement": [{"Sid": "KillSwitchOff", "Effect": "Deny",
                                                "Action": ["bedrock:InvokeModel"], "Resource": "arn:x"}]}
 ENV = {
     "AUTO_KILL_SWITCH": "true",
     "AUDIT_BUCKET": "audit-bucket",
     "KILL_SWITCH_POLICY_ARN": POLICY,
-    "NOTIFY_TOPIC_ARN": "arn:aws:sns:eu-west-1:111111111111:haistack-notify",
-    "KILL_ALARMS": "haistack-iam-tamper, haistack-audit-delete-attempt",
-    "SELF_ROLE_NAME": "haistack-responder",
-    "OPERATOR_ROLE_NAME": "haistack-operator",
+    "NOTIFY_TOPIC_ARN": "arn:aws:sns:eu-west-1:111111111111:slop2ship-notify",
+    "KILL_ALARMS": "slop2ship-iam-tamper, slop2ship-audit-delete-attempt",
+    "SELF_ROLE_NAME": "slop2ship-responder",
+    "OPERATOR_ROLE_NAME": "slop2ship-operator",
     "ALERT_PREFIX": "alerts",
 }
 NOW = datetime.datetime(2026, 12, 22, 9, 30, 0, tzinfo=datetime.timezone.utc)
@@ -124,18 +124,18 @@ class ResponderTest(unittest.TestCase):
         self.assertEqual(result["alerts"][0]["kill_switch"], "not changed")
         self.assertNotIn("create", c["iam"].calls)
         self.assertEqual(len(c["sns"].messages), 1)
-        self.assertTrue(c["sns"].messages[0]["Subject"].startswith("haistack: Attempted DeleteGuardrail"))
+        self.assertTrue(c["sns"].messages[0]["Subject"].startswith("slop2ship: Attempted DeleteGuardrail"))
 
     def test_own_role_is_ignored(self):
         c = clients()
-        result = responder.handle(api_event(who="arn:aws:sts::111111111111:assumed-role/haistack-responder/fn"), c, ENV, NOW)
+        result = responder.handle(api_event(who="arn:aws:sts::111111111111:assumed-role/slop2ship-responder/fn"), c, ENV, NOW)
         self.assertEqual(result["alerts"], [])
         self.assertEqual(c["s3"].objects, [])
 
     def test_operator_change_notifies_without_kill(self):
         c = clients()
         event = api_event(name="PutModelInvocationLoggingConfiguration",
-                          who="arn:aws:sts::111111111111:assumed-role/haistack-operator/alice")
+                          who="arn:aws:sts::111111111111:assumed-role/slop2ship-operator/alice")
         result = responder.handle(event, c, ENV, NOW)
         self.assertEqual(result["alerts"][0]["kill_switch"], "not changed")
         self.assertEqual(c["iam"].calls, [])
@@ -144,7 +144,7 @@ class ResponderTest(unittest.TestCase):
 
     def test_role_name_must_match_exactly(self):
         c = clients()
-        event = api_event(who="arn:aws:sts::111111111111:assumed-role/haistack-operator-fake/x")
+        event = api_event(who="arn:aws:sts::111111111111:assumed-role/slop2ship-operator-fake/x")
         self.assertEqual(responder.handle(event, c, ENV, NOW)["alerts"][0]["kill_switch"], "turned on")
 
     def test_auto_kill_off_only_records(self):
@@ -156,20 +156,20 @@ class ResponderTest(unittest.TestCase):
 
     def test_kill_alarm_turns_on_and_notifies(self):
         c = clients()
-        result = responder.handle(alarm_event("haistack-iam-tamper"), c, ENV, NOW)
+        result = responder.handle(alarm_event("slop2ship-iam-tamper"), c, ENV, NOW)
         self.assertEqual(result["alerts"][0]["kill_switch"], "turned on")
         self.assertEqual(len(c["sns"].messages), 1)
 
     def test_other_alarm_records_without_notice(self):
         c = clients()
-        result = responder.handle(alarm_event("haistack-guardrail-interventions"), c, ENV, NOW)
+        result = responder.handle(alarm_event("slop2ship-guardrail-interventions"), c, ENV, NOW)
         self.assertEqual(result["alerts"][0]["kill_switch"], "not changed")
         self.assertEqual(len(c["s3"].objects), 1)
         self.assertEqual(c["sns"].messages, [])
 
     def test_ok_state_is_ignored(self):
         c = clients()
-        self.assertEqual(responder.handle(alarm_event("haistack-iam-tamper", "OK"), c, ENV, NOW)["alerts"], [])
+        self.assertEqual(responder.handle(alarm_event("slop2ship-iam-tamper", "OK"), c, ENV, NOW)["alerts"], [])
 
     def test_unreadable_message_is_recorded(self):
         c = clients()

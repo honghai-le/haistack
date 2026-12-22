@@ -1,6 +1,6 @@
 # The GitLab board
 
-haistack uses the scoped labels of your GitLab board. Three keys, one value each at a time:
+slop2ship uses the scoped labels of your GitLab board. Three keys, one value each at a time:
 
 | Key | Question it answers | Values |
 | --- | --- | --- |
@@ -46,14 +46,14 @@ It is the most the AI can do, and only after the user confirms. In Kiro the guar
 Add the `flow` CI component to a schedule in your audit project
 ([`flow.yml`](../harness/gitlab/ci-components/templates/flow.yml)). Without it everything works too, but people drag the cards.
 
-- **`HAISTACK_FLOW=move`**, every 15 minutes for example. A person sets `status::approved`; the job moves the card to the
+- **`SLOP2SHIP_FLOW=move`**, every 15 minutes for example. A person sets `status::approved`; the job moves the card to the
   next phase and sets `status::todo` there. Later the card follows its MR. It moves cards forward only.
   When the spec of a card got a new approval, or the card went back, its test cases and acceptance checks go back to `status::todo`.
-- **`HAISTACK_FLOW=report`**, once a week. It lists what waits for a person, what can start now next to the main work, the phase where work waits longest (your
+- **`SLOP2SHIP_FLOW=report`**, once a week. It lists what waits for a person, what can start now next to the main work, the phase where work waits longest (your
   bottleneck), the time from accepted to closed, and the share of merged MRs that were reverts.
 
 The job cannot approve anything. Its account must be one of the `ai_accounts` or it refuses to run, so its labels never
-count as a decision, and CI reads the label history again before a merge. Its token (`HAISTACK_FLOW_TOKEN`) needs the
+count as a decision, and CI reads the label history again before a merge. Its token (`SLOP2SHIP_FLOW_TOKEN`) needs the
 Reporter role; use the scope `read_api` for the report, and `api` only if it moves cards. Keep the token in the audit
 project as a protected variable, where no AI tool works.
 
@@ -72,7 +72,7 @@ counts only when:
 5. **for the design, the person is not the MR author.**
 
 If you move cards by hand: set `status::approved`, then drag the card to the next list, then set
-`status::todo` there. Do not set `status::todo` before you move the card: haistack reads that as
+`status::todo` there. Do not set `status::todo` before you move the card: slop2ship reads that as
 "approval taken back". CI says so and names the person.
 
 The type counts too, because it decides the path: a person must have set it, or accepted the issue after it
@@ -90,12 +90,12 @@ project can rename its labels; only members of the group can rename group labels
 members of projects only. `harden-project.sh` reports labels that are in the wrong place, and
 `--label-group` creates missing ones in the group.
 
-GitLab cannot limit a label to a role. Anyone who may edit the issue can set `status::approved`. haistack
+GitLab cannot limit a label to a role. Anyone who may edit the issue can set `status::approved`. slop2ship
 makes sure that it is a person and keeps the name; the team checks that it is the right person.
 
 ## Use your own names
 
-Do this once, before the rollout, in your copy of haistack:
+Do this once, before the rollout, in your copy of slop2ship:
 
 ```bash
 python3 tools/rename_labels.py --dry-run "<name here>=<name on your board>"

@@ -4,7 +4,7 @@ import subprocess
 import sys
 import unittest
 
-from haistack_guard.mcp_proxy import Proxy, tool_hash
+from ship_guard.mcp_proxy import Proxy, tool_hash
 
 from .fake_mcp_server import TOOLS
 from .helpers import FAKE, GUARD_DIR, POLICY_PATH, Sandbox
@@ -127,7 +127,7 @@ class ProxyEndToEndTest(unittest.TestCase):
             pins_path = os.path.join(box.base, "pins.json")
             with open(pins_path, "w", encoding="utf-8") as f:
                 json.dump(pins_for(["get_issue", "merge_merge_request"]), f)
-            cmd = [sys.executable, "-m", "haistack_guard", "mcp-proxy", "--policy", POLICY_PATH, "--home", box.home,
+            cmd = [sys.executable, "-m", "ship_guard", "mcp-proxy", "--policy", POLICY_PATH, "--home", box.home,
                    "--server", "gitlab", "--pins", pins_path, "--", sys.executable, FAKE_SERVER, FAKE["GITLAB_TOKEN"]]
             messages = [
                 {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},

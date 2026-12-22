@@ -12,7 +12,7 @@ guardrail that the user cannot skip, and to stop when we say stop.
 ## Decision
 
 AI tools call models through Bedrock with IAM credentials from the company's identity center.
-The invoke policy allows `InvokeModel` only with the haistack guardrail
+The invoke policy allows `InvokeModel` only with the slop2ship guardrail
 (`bedrock:GuardrailIdentifier`), and denies every call without it. A kill-switch policy, attached
 next to it, can deny every call within seconds. Invocation logging goes to a KMS-encrypted log
 group, kept as long as the other records (ADR 0004).

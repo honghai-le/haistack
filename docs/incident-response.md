@@ -1,7 +1,7 @@
 # Incident response: when AI fails or is jailbroken
 
 Use this runbook when an AI tool did something it should not have done, when you suspect a
-prompt injection or jailbreak worked, or when a haistack alarm fires.
+prompt injection or jailbreak worked, or when a slop2ship alarm fires.
 
 ## Severity
 
@@ -17,9 +17,9 @@ When in doubt, choose the higher level. Turning the kill switch on is cheap and 
 
 - **All AI, everywhere, with the AWS add-on:** `scripts/aws/kill-switch.sh on --reason "..." --incident ID`
   (operator role). This stops every Bedrock model call.
-- **All AI, everywhere, without it:** put the file `KILL` into the haistack system folder of every machine with your device management tool,
+- **All AI, everywhere, without it:** put the file `KILL` into the slop2ship system folder of every machine with your device management tool,
   and block the AI service accounts in GitLab.
-- **One machine or runner:** `sudo haistack-guard kill-switch on --system --reason "..."`. On a
+- **One machine or runner:** `sudo ship-guard kill-switch on --system --reason "..."`. On a
   runner, also pause it in GitLab so it takes no new jobs.
 - **A GitLab account or token involved:** block the AI service account or revoke its token in
   GitLab. Revoke OIDC sessions by changing nothing: they expire within an hour.
@@ -34,8 +34,8 @@ Do not "clean up" first. Collect links and ids:
 
 - the issue, MR, pipeline and job ids, and the commit SHAs;
 - the guard session id (from the guard log on the machine, for the time of the MR's commits), then
-  `haistack-guard session status --session <id>` on the machine;
-- `haistack-guard audit verify` on the machine, then `scripts/aws/ship-audit.sh --include-today`;
+  `ship-guard session status --session <id>` on the machine;
+- `ship-guard audit verify` on the machine, then `scripts/aws/ship-audit.sh --include-today`;
 - the alert records in `alerts/` and the CloudTrail events.
 
 ## 3. Find the cause
@@ -46,15 +46,15 @@ Answer these questions in the incident issue:
 2. Which layer should have stopped it, and why did it not? (guardrail, guard policy, MCP proxy,
    GitLab settings, IAM; see `docs/guardrails.md`)
 3. Did a person approve an action they should not have? What did the decision packet show them?
-4. Was the session tainted? Was `haistack-suspected-injection` on the MR?
+4. Was the session tainted? Was `ship-suspected-injection` on the MR?
 
 ## 4. Recover
 
 - Fix the gap by a reviewed MR to the harness repository (gate G6): a guard policy rule, a test
   in the guard corpus (`guard/tests/corpus/attacks.json`) that reproduces the attack, a rule, a
   pin, a GitLab setting.
-- Unlock the machine: delete `/etc/haistack/KILL` and reset the session
-  (`haistack-guard session reset --session <id>`), and resume the runner.
+- Unlock the machine: delete `/etc/slop2ship/KILL` and reset the session
+  (`ship-guard session reset --session <id>`), and resume the runner.
 - Turn the kill switch off: `scripts/aws/kill-switch.sh off --reason "..." --incident ID`. The
   security lead does this, after the fix is merged and rolled out.
 

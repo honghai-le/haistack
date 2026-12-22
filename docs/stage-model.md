@@ -2,13 +2,13 @@
 
 Every company already has fixed stages for software. The names differ, the stages are almost the same. We read what
 Microsoft, Meta, Anthropic and OpenAI publish, and made one model of it: **seven stages, one main practice from the
-best source for each, and a person who decides.** [lifecycle.md](lifecycle.md) shows how haistack runs it.
+best source for each, and a person who decides.** [lifecycle.md](lifecycle.md) shows how slop2ship runs it.
 
 Read in December 2026. The [sources](#sources) are at the end. What a company does inside can differ from what it publishes.
 
 ## The same stages, different names
 
-| Our stage | Microsoft (SDL) | Meta | Anthropic | OpenAI | In haistack |
+| Our stage | Microsoft (SDL) | Meta | Anthropic | OpenAI | In slop2ship |
 | --- | --- | --- | --- | --- | --- |
 | **1 Plan** | Requirements | Not described | Plan | Plan | Intake, Analyze |
 | **2 Design** | Design | Not described | Design | Design | Design |
@@ -23,7 +23,7 @@ Read in December 2026. The [sources](#sources) are at the end. What a company do
 
 ## What we take from each
 
-| Stage | It can start when there is | Practice | From | haistack today |
+| Stage | It can start when there is | Practice | From | slop2ship today |
 | --- | --- | --- | --- | --- |
 | **1 Plan** | A request | AI compares the request with the code and lists what is unclear. People own the priority | OpenAI | Yes: `intake`, `analyze`, G1, G2 |
 | | | Write down the security and privacy needs together with the feature | Microsoft | Yes: risk and data class in the issue |
@@ -51,19 +51,19 @@ Read in December 2026. The [sources](#sources) are at the end. What a company do
 | Anthropic | A code owner approves the merge. People look hardest at regulated and critical code |
 | OpenAI | The guide: engineers own the last review and the merge. One of its own teams reports that a person may review, but does not have to |
 
-**haistack's choice: a person approves every merge and every release.** We make it cheaper, not optional: small work skips two gates,
+**slop2ship's choice: a person approves every merge and every release.** We make it cheaper, not optional: small work skips two gates,
 and machines do the first review. Meta's way depends on its own risk model. A small company has none.
 
 ## What none of them describes
 
 **User acceptance testing.** None of the pages we read has it as a stage. Many companies need it, for example when a customer signs
-for the result. haistack writes the acceptance checks early, from the approved spec ([lifecycle.md](lifecycle.md#a-graph-not-a-chain)).
+for the result. slop2ship writes the acceptance checks early, from the approved spec ([lifecycle.md](lifecycle.md#a-graph-not-a-chain)).
 A person tries them on the staging environment, after stage 5 and before the production release. Let the person who
 signs be an approver of that environment in GitLab (your GitLab tier must have deployment approvals).
 
-## What haistack should build next
+## What slop2ship should build next
 
-1. **Release in steps**, with a health check after each step and an automatic way back. Microsoft and Meta both do it, and haistack has
+1. **Release in steps**, with a health check after each step and an automatic way back. Microsoft and Meta both do it, and slop2ship has
    nothing for it yet. It depends on where you host, so the first version should be an example for one common host.
 2. **Test code from a second session.** Another session already writes the test *cases*. It could also write the test *code*, so that the
    code and its tests never come from the same place.

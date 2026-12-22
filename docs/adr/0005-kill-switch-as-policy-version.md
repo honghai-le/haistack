@@ -19,7 +19,7 @@ version denies nothing. "On" makes a new default version that denies all Bedrock
   `SetDefaultPolicyVersion`).
 - People use the operator role with `scripts/aws/kill-switch.sh`. "Off" needs an incident id, a
   typed confirmation and a written record first.
-- Any other IAM change to haistack policies is itself tampering and turns the kill switch on.
+- Any other IAM change to slop2ship policies is itself tampering and turns the kill switch on.
 
 ## Consequences
 

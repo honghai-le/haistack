@@ -61,7 +61,7 @@ class BottleneckTest(unittest.TestCase):
         code, text = self.run_tool(self.path)
         self.assertEqual(code, 0)
         self.assertIn("**Weak evidence:** only 1 pieces of work", text)
-        self.assertIn("haistack does not know the step `sign-off`", text)
+        self.assertIn("slop2ship does not know the step `sign-off`", text)
         self.assertIn("does not say how much of it is waiting", text)
 
     def test_two_steps_that_are_close(self):

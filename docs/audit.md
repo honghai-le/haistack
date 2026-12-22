@@ -6,15 +6,15 @@ the time **you** choose, not even an AWS administrator.
 ## Without the AWS add-on
 
 The guard writes the same log on each machine: one line for each tool call, MCP call and sandbox run, in
-`~/.haistack/audit/`. The lines form a hash chain, so a changed line shows. But the user of the machine can delete the whole
+`~/.slop2ship/audit/`. The lines form a hash chain, so a changed line shows. But the user of the machine can delete the whole
 file. Copy the files every day to a place that this user can write to but not change, for example a log server or a storage with
-write-once rules, and run `haistack-guard audit verify` there. GitLab keeps who approved, merged and released.
+write-once rules, and run `ship-guard audit verify` there. GitLab keeps who approved, merged and released.
 
 The rest of this page is about the add-on.
 
 ## How long to keep records
 
-You decide, with one setting: `retentionDays` in [`infra/cdk.json`](../infra/README.md#configure). haistack has
+You decide, with one setting: `retentionDays` in [`infra/cdk.json`](../infra/README.md#configure). slop2ship has
 no default and the stack does not build without it. Ask three people before you choose:
 
 - **Legal or compliance:** is there a law or a contract with a minimum, or a maximum for logs about employees?
@@ -30,12 +30,12 @@ After that time records can be deleted, but nothing deletes them until you set `
 
 | Record | Written by | Where | Kept |
 | --- | --- | --- | --- |
-| Every tool call decision (allow, ask, deny), injection and secret findings, locked sessions | `haistack-guard` on each machine | `~/.haistack/audit/<yyyy-mm-dd>.jsonl` (hash chain), then `s3://<audit bucket>/guard/<aws user id>/<host>/` by `scripts/aws/ship-audit.sh`; live copy in the `/haistack/guard` log group | S3: `retentionDays`, locked. Log group: the same, at most 1 year (for alarms and search). |
-| Every model call | Amazon Bedrock invocation logging | `/haistack/bedrock-invocations` log group | At least `retentionDays` (the next period that CloudWatch offers) |
+| Every tool call decision (allow, ask, deny), injection and secret findings, locked sessions | `ship-guard` on each machine | `~/.slop2ship/audit/<yyyy-mm-dd>.jsonl` (hash chain), then `s3://<audit bucket>/guard/<aws user id>/<host>/` by `scripts/aws/ship-audit.sh`; live copy in the `/slop2ship/guard` log group | S3: `retentionDays`, locked. Log group: the same, at most 1 year (for alarms and search). |
+| Every model call | Amazon Bedrock invocation logging | `/slop2ship/bedrock-invocations` log group | At least `retentionDays` (the next period that CloudWatch offers) |
 | MR, issue and deployment decisions: who approved, merged, moved which card, set which label, approved which deployment, when | `decision-export` CI component (daily pipeline schedule) | `s3://<audit bucket>/decisions/<group>/` | `retentionDays`, locked |
 | Releases: commit, pipeline, job, who started the deploy job, `cdk diff` and cloud assembly hashes, result | `release` CI component | `s3://<audit bucket>/releases/<project>/<yyyy>/<mm>/<dd>/` | `retentionDays`, locked |
 | Alerts and kill switch changes | Responder Lambda, `kill-switch.sh` | `s3://<audit bucket>/alerts/` | `retentionDays`, locked |
-| Every AWS API call, including reads and writes of the audit bucket | CloudTrail (multi-region, file validation on) | Trail bucket (locked) and `/haistack/cloudtrail` log group | Bucket: `retentionDays`, locked. Log group: at most 1 year. |
+| Every AWS API call, including reads and writes of the audit bucket | CloudTrail (multi-region, file validation on) | Trail bucket (locked) and `/slop2ship/cloudtrail` log group | Bucket: `retentionDays`, locked. Log group: at most 1 year. |
 | Failure records and harness decisions | People, by MR | `lab/records/` in the harness repository (Git history) | Forever, plus the decision export |
 
 ## Why records cannot be changed
@@ -46,10 +46,10 @@ After that time records can be deleted, but nothing deletes them until you set `
 - Versioning is on, so an overwrite makes a new version; the old version stays locked.
 - Each machine may write only under its own AWS user id (`guard/${aws:userid}/*`), and cannot
   read or delete.
-- The guard's local files are hash-chained. `haistack-guard audit verify` finds a changed or
+- The guard's local files are hash-chained. `ship-guard audit verify` finds a changed or
   removed record. `ship-audit.sh` ships a broken chain anyway, as evidence, and fails.
 - CloudTrail log file validation lets you prove that trail files were not changed.
-- Delete attempts and retention changes raise the `haistack-audit-delete-attempt` alarm, which
+- Delete attempts and retention changes raise the `slop2ship-audit-delete-attempt` alarm, which
   turns the kill switch on.
 
 A **trial** setting (`"trial": true`, governance mode) exists for a first test
@@ -69,9 +69,9 @@ commit: it names the pipeline, the deploy job, who started it, and the diff hash
 approvals for that job are in the decision export (`decisions/<group>/`, type `deployment`).
 
 **What did the agent do in MR 123?** Take the branch and the time window from the MR, then search
-the guard records of the runner or workstation for that window in the `/haistack/guard` log group
+the guard records of the runner or workstation for that window in the `/slop2ship/guard` log group
 (last year) or in the S3 files (older). Each record has the host, user, session and tool.
 
-**Can we prove nothing was deleted?** Compare the hash chains (`haistack-guard audit verify` on
+**Can we prove nothing was deleted?** Compare the hash chains (`ship-guard audit verify` on
 the downloaded files), the CloudTrail digest files (`aws cloudtrail validate-logs`), and the
 alert records for delete attempts.

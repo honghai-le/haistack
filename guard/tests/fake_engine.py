@@ -19,7 +19,7 @@ if args[0] == "ps":
 elif args[0] == "exec" and "pg_isready" in args:
     print("127.0.0.1:5432 - accepting connections")
 elif args[0] == "run" and "--rm" in args:
-    command = args[args.index("haistack") + 1:]
+    command = args[args.index("slop2ship") + 1:]
     if command[0] == "sleep":
         time.sleep(float(command[1]))
     elif command[0] == "fail":

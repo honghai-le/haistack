@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\n== %s\n' "$*"; }
 
-if [ -z "${HAISTACK_SANDBOX:-}" ]; then  # the sandbox has no network: its image holds the packages
+if [ -z "${SLOP2SHIP_SANDBOX:-}" ]; then  # the sandbox has no network: its image holds the packages
   step "install"
   if [ -f package-lock.json ]; then npm ci --ignore-scripts; fi
   if [ -f requirements.txt ]; then python3 -m pip install --quiet -r requirements.txt; fi

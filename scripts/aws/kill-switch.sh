@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# haistack kill switch: stop, or allow again, every AI model call through Amazon Bedrock.
+# slop2ship kill switch: stop, or allow again, every AI model call through Amazon Bedrock.
 #
 #   kill-switch.sh status
 #   kill-switch.sh on  --reason "what happened" [--incident ID]
 #   kill-switch.sh off --reason "why it is safe" --incident ID
 #
 # Run it with the operator role (stack output OperatorRoleArn), for example:
-#   AWS_PROFILE=haistack-operator scripts/aws/kill-switch.sh status
+#   AWS_PROFILE=slop2ship-operator scripts/aws/kill-switch.sh status
 #
 # "on" makes a version of the kill-switch policy that denies every Bedrock model call
 # the default version. The responder Lambda does the same on its own for tampering.
 # "off" sets an "off" version back as the default. Only a person does this, after the
 # incident review: the script asks for a typed confirmation and writes a record first.
-# Every IAM change made with the operator role raises the haistack-operator-change
+# Every IAM change made with the operator role raises the slop2ship-operator-change
 # alarm, and every run of "on" or "off" writes a record to the audit bucket.
 #
-# Options: --stack NAME (default Haistack), --policy-arn ARN, --bucket NAME.
+# Options: --stack NAME (default Slop2Ship), --policy-arn ARN, --bucket NAME.
 set -euo pipefail
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -32,7 +32,7 @@ while [ $# -gt 0 ]; do
     --incident) INCIDENT="${2:-}"; shift 2 ;;
     --policy-arn) POLICY_ARN="${2:-}"; shift 2 ;;
     --bucket) BUCKET="${2:-}"; shift 2 ;;
-    --stack) HAISTACK_STACK="${2:-}"; shift 2 ;;
+    --stack) SLOP2SHIP_STACK="${2:-}"; shift 2 ;;
     -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
@@ -90,7 +90,7 @@ STATE=$(state_of "$(version_sids "$DEFAULT")")
 case "$ACTION" in
   status)
     echo "Kill switch: $(echo "$STATE" | tr '[:lower:]' '[:upper:]') (policy $POLICY_ARN, default version $DEFAULT)"
-    [ "$STATE" = unknown ] && echo "WARNING: the default version is not a haistack kill-switch version. Treat this as tampering."
+    [ "$STATE" = unknown ] && echo "WARNING: the default version is not a slop2ship kill-switch version. Treat this as tampering."
     echo "Other versions, oldest first:"
     other_versions | while read -r v s; do echo "  $v $(state_of "$s")"; done
     ;;
@@ -138,7 +138,7 @@ case "$ACTION" in
       ARN_PARTITION=$(echo "$POLICY_ARN" | cut -d: -f2)
       ARN_ACCOUNT=$(echo "$POLICY_ARN" | cut -d: -f5)
       REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-}}"
-      [ -n "$REGION" ] || die "set AWS_REGION to the haistack region"
+      [ -n "$REGION" ] || die "set AWS_REGION to the slop2ship region"
       OFF_DOC="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"KillSwitchOff\",\"Effect\":\"Deny\",\"Action\":[\"bedrock:InvokeModel\"],\"Resource\":\"arn:${ARN_PARTITION}:bedrock:${REGION}:${ARN_ACCOUNT}:kill-switch-is-off\"}]}"
       make_room
       aws iam create-policy-version --policy-arn "$POLICY_ARN" --policy-document "$OFF_DOC" --set-as-default --output json >/dev/null

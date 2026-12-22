@@ -1,7 +1,7 @@
 # Improvement loop: learning from failures
 
 Every failed AI change is a free lesson, if someone writes it down and someone decides what to
-change. haistack makes both steps cheap and keeps people in charge of the second.
+change. slop2ship makes both steps cheap and keeps people in charge of the second.
 
 ```mermaid
 flowchart LR
@@ -76,6 +76,6 @@ days". The report's "changes that did not work" section checks this automaticall
 ## Why not let the AI improve the harness by itself?
 
 Systems such as Google's Harness² show that an agent harness can improve itself by proposing
-changes and testing them against benchmarks. haistack borrows the loop (records, proposals,
+changes and testing them against benchmarks. slop2ship borrows the loop (records, proposals,
 measurement) but not the autonomy: a harness that changes its own rules is exactly what an
 attacker wants. Here the AI may propose, with evidence; people decide (HS-003, G6).

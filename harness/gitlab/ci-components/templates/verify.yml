@@ -1,23 +1,23 @@
-# haistack verify component: the deterministic checks every MR passes.
+# slop2ship verify component: the deterministic checks every MR passes.
 # Include it from a pipeline execution policy, so projects cannot remove it:
 #   include:
-#     - component: $CI_SERVER_FQDN/your-group/haistack-ci/verify@0.1.0
+#     - component: $CI_SERVER_FQDN/your-group/slop2ship-ci/verify@0.1.0
 spec:
   inputs:
     stage:
       default: test
-      description: Stage for all haistack verify jobs.
+      description: Stage for all slop2ship verify jobs.
     runner_tags:
       type: array
-      default: [haistack]
-      description: Tags of the shell runners that have haistack installed.
+      default: [slop2ship]
+      description: Tags of the shell runners that have slop2ship installed.
     python_bin:
-      default: /opt/haistack/venv/bin/python
+      default: /opt/slop2ship/venv/bin/python
     guard_bin:
-      default: /opt/haistack/venv/bin/haistack-guard
+      default: /opt/slop2ship/venv/bin/ship-guard
     share_dir:
-      default: /opt/haistack/share
-      description: Folder with the haistack rulebook and GitLab scripts on the runner.
+      default: /opt/slop2ship/share
+      description: Folder with the slop2ship rulebook and GitLab scripts on the runner.
     verify_command:
       default: ./scripts/verify.sh
       description: The repository's one verify command (HS-403).
@@ -41,7 +41,7 @@ spec:
       default: ""
       description: Space-separated globs the secret scan skips (for example test fixtures with fake keys).
 ---
-haistack-mr-checks:
+slop2ship-mr-checks:
   stage: $[[ inputs.stage ]]
   tags: $[[ inputs.runner_tags ]]
   rules:
@@ -51,19 +51,19 @@ haistack-mr-checks:
   script:
     - |
       set -euo pipefail
-      args=(--issue-check "$[[ inputs.issue_check ]]" --max-lines "$[[ inputs.max_lines ]]" --report haistack-mr-report.json)
+      args=(--issue-check "$[[ inputs.issue_check ]]" --max-lines "$[[ inputs.max_lines ]]" --report slop2ship-mr-report.json)
       for host in $[[ inputs.registries ]]; do args+=(--registry "$host"); done
-      HAISTACK_AI_ACCOUNTS="$[[ inputs.ai_accounts ]]" \
+      SLOP2SHIP_AI_ACCOUNTS="$[[ inputs.ai_accounts ]]" \
         "$[[ inputs.python_bin ]]" "$[[ inputs.share_dir ]]/harness/gitlab/scripts/check_mr.py" \
         --rulebook "$[[ inputs.share_dir ]]/rulebook/rules.json" "${args[@]}"
   allow_failure:
     exit_codes: [3]
   artifacts:
     when: always
-    paths: [haistack-mr-report.json]
+    paths: [slop2ship-mr-report.json]
     expire_in: 90 days
 
-haistack-secret-scan:
+slop2ship-secret-scan:
   stage: $[[ inputs.stage ]]
   tags: $[[ inputs.runner_tags ]]
   rules:
@@ -77,14 +77,14 @@ haistack-secret-scan:
       excludes=()
       for glob in $[[ inputs.secret_scan_exclude ]]; do excludes+=(--exclude "$glob"); done
       if [ -n "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" ]; then
-        git diff --name-only --diff-filter=d -z "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD > haistack-files.txt
+        git diff --name-only --diff-filter=d -z "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD > slop2ship-files.txt
       else
-        git ls-files -z > haistack-files.txt
+        git ls-files -z > slop2ship-files.txt
       fi
-      if [ ! -s haistack-files.txt ]; then echo "haistack: no files to scan"; exit 0; fi
-      xargs -0 "$[[ inputs.guard_bin ]]" scan secrets --fail-on "$[[ inputs.secret_fail_on ]]" ${excludes[@]+"${excludes[@]}"} < haistack-files.txt
+      if [ ! -s slop2ship-files.txt ]; then echo "slop2ship: no files to scan"; exit 0; fi
+      xargs -0 "$[[ inputs.guard_bin ]]" scan secrets --fail-on "$[[ inputs.secret_fail_on ]]" ${excludes[@]+"${excludes[@]}"} < slop2ship-files.txt
 
-haistack-injection-scan:
+slop2ship-injection-scan:
   stage: $[[ inputs.stage ]]
   tags: $[[ inputs.runner_tags ]]
   rules:
@@ -94,14 +94,14 @@ haistack-injection-scan:
   script:
     - |
       set -euo pipefail
-      git diff --name-only --diff-filter=d -z "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD > haistack-files.txt
-      if [ ! -s haistack-files.txt ]; then echo "haistack: no files to scan"; exit 0; fi
-      xargs -0 "$[[ inputs.guard_bin ]]" scan injection --fail-on high < haistack-files.txt
+      git diff --name-only --diff-filter=d -z "$CI_MERGE_REQUEST_DIFF_BASE_SHA" HEAD > slop2ship-files.txt
+      if [ ! -s slop2ship-files.txt ]; then echo "slop2ship: no files to scan"; exit 0; fi
+      xargs -0 "$[[ inputs.guard_bin ]]" scan injection --fail-on high < slop2ship-files.txt
   # Text that tries to instruct AI tools poisons later AI sessions that read the code (HS-203).
   # It is shown as a warning for a human to judge, not a hard failure.
   allow_failure: true
 
-haistack-verify:
+slop2ship-verify:
   stage: $[[ inputs.stage ]]
   tags: $[[ inputs.runner_tags ]]
   rules:

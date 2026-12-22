@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Connect any MCP server to haistack, read-only, or take one out.
+"""Connect any MCP server to slop2ship, read-only, or take one out.
 
     python3 tools/add_mcp.py logs https://mcp.example.com/logs
-    python3 tools/add_mcp.py docs /opt/haistack/mcp/bin/docs-mcp --read-only
+    python3 tools/add_mcp.py docs /opt/slop2ship/mcp/bin/docs-mcp --read-only
     python3 tools/add_mcp.py --remove code
 
 It changes the four files that must agree: the guard policy, the Claude Code and Kiro
@@ -33,8 +33,8 @@ POLICY = "harness/policy/guard-policy.json"
 CLAUDE = "harness/claude/managed-mcp.json"
 KIRO = "harness/kiro/settings/mcp.json"
 REPO = "templates/repo/.ai-policy.json"
-GUARD = "/opt/haistack/venv/bin/haistack-guard"
-REMOTE = "/opt/haistack/mcp/node_modules/.bin/mcp-remote"
+GUARD = "/opt/slop2ship/venv/bin/ship-guard"
+REMOTE = "/opt/slop2ship/mcp/node_modules/.bin/mcp-remote"
 PRODUCTION = r"(?i)\b(?:env|environment|stage)\s*[:=]\s*[\"']?(?:prod|production|prd)\b|^\s*(?:prod|production|prd)\s*$"
 
 
@@ -73,8 +73,8 @@ def read_only_policy(name: str) -> Dict[str, Any]:
 
 
 def client_entry(name: str, command: List[str], kiro: bool) -> Dict[str, Any]:
-    args = ["mcp-proxy", "--policy", "/etc/haistack/guard-policy.json", "--server", name,
-            "--pins", "/etc/haistack/mcp-pins.json"]
+    args = ["mcp-proxy", "--policy", "/etc/slop2ship/guard-policy.json", "--server", name,
+            "--pins", "/etc/slop2ship/mcp-pins.json"]
     if kiro:
         return {"command": GUARD, "args": args + ["--"] + command, "disabled": False, "autoApprove": []}
     # In Claude Code the guard hook has already asked the user, so the proxy does not refuse "ask" calls.
@@ -85,7 +85,7 @@ def change(files: Dict[str, Dict[str, Any]], name: str, command: List[str], remo
     servers = files[POLICY]["mcp"]["servers"]
     if remove:
         if name == "gitlab":
-            raise ValueError("haistack needs the gitlab server: GitLab is where people decide")
+            raise ValueError("slop2ship needs the gitlab server: GitLab is where people decide")
         if name not in servers:
             raise ValueError("there is no server %r. Servers: %s" % (name, ", ".join(servers)))
         for table in (servers, files[CLAUDE]["mcpServers"], files[KIRO]["mcpServers"]):
@@ -124,7 +124,7 @@ def main(argv: List[str]) -> int:
             f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
         print("changed", path)
     if not remove:
-        print("\nNext, a person reviews the tools and pins them (docs/mcp.md):\n  haistack-guard mcp-pin --server %s -- %s"
+        print("\nNext, a person reviews the tools and pins them (docs/mcp.md):\n  ship-guard mcp-pin --server %s -- %s"
               % (name, " ".join(server_command(command))))
     return 0
 
