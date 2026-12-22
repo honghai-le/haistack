@@ -15,6 +15,12 @@
       "Read(~/.pypirc)",
       "Read(~/.netrc)",
       "Read(~/.git-credentials)",
+      "Read(~/.config/glab-cli/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.pgpass)",
+      "Read(~/.my.cnf)",
+      "Read(~/.vault-token)",
       "Read(~/.haistack/**)",
       "Edit(./.gitlab-ci.yml)",
       "Edit(./.gitlab/**)",
@@ -53,6 +59,10 @@
       "Bash(terraform destroy *)",
       "Bash(npm publish *)",
       "Bash(aws secretsmanager get-secret-value *)",
+      "Bash(docker *)",
+      "Bash(podman *)",
+      "Bash(psql *)",
+      "Bash(mysql *)",
       "Bash(haistack-guard *)"
     ],
     "ask": [
@@ -74,12 +84,16 @@
       "Bash(npx cdk synth *)",
       "Bash(npx cdk diff *)",
       "Bash(./scripts/verify.sh)",
+      "Bash(haistack-sandbox -- *)",
       "WebFetch(domain:docs.gitlab.com)",
       "WebFetch(domain:docs.aws.amazon.com)",
       "WebFetch(domain:code.claude.com)",
       "WebFetch(domain:kiro.dev)"
     ]
   },
+  "forceLoginMethod": "claudeai",
+  "forceLoginOrgUUID": ["<your Claude organization id>"],
+  "allowedProviders": ["anthropic"],
   "allowManagedPermissionRulesOnly": true,
   "allowManagedHooksOnly": true,
   "hooks": {
@@ -123,23 +137,55 @@
   },
   "sandbox": {
     "enabled": true,
+    "failIfUnavailable": true,
     "autoAllowBashIfSandboxed": false,
     "allowUnsandboxedCommands": false,
+    "excludedCommands": [
+      "haistack-sandbox *",
+      "git push *"
+    ],
     "network": {
+      "allowManagedDomainsOnly": true,
       "allowedDomains": [
-        "gitlab.example.com",
         "registry.example.com"
+      ]
+    },
+    "credentials": {
+      "files": [
+        {"path": "~/.git-credentials", "mode": "deny"},
+        {"path": "~/.netrc", "mode": "deny"},
+        {"path": "~/.npmrc", "mode": "deny"},
+        {"path": "~/.pypirc", "mode": "deny"},
+        {"path": "~/.pgpass", "mode": "deny"},
+        {"path": "~/.my.cnf", "mode": "deny"},
+        {"path": "~/.kube", "mode": "deny"},
+        {"path": "~/.docker/config.json", "mode": "deny"},
+        {"path": "~/.config/glab-cli", "mode": "deny"},
+        {"path": "~/.config/gh", "mode": "deny"},
+        {"path": "~/.ssh", "mode": "deny"},
+        {"path": "~/.gnupg", "mode": "deny"},
+        {"path": "~/.aws", "mode": "deny"},
+        {"path": "~/.haistack", "mode": "deny"}
+      ],
+      "envVars": [
+        {"name": "GITLAB_TOKEN", "mode": "deny"},
+        {"name": "GITHUB_TOKEN", "mode": "deny"},
+        {"name": "GH_TOKEN", "mode": "deny"},
+        {"name": "NPM_TOKEN", "mode": "deny"},
+        {"name": "SSH_AUTH_SOCK", "mode": "deny"},
+        {"name": "DATABASE_URL", "mode": "deny"},
+        {"name": "PGPASSWORD", "mode": "deny"},
+        {"name": "MYSQL_PWD", "mode": "deny"},
+        {"name": "AWS_ACCESS_KEY_ID", "mode": "deny"},
+        {"name": "AWS_SECRET_ACCESS_KEY", "mode": "deny"},
+        {"name": "AWS_SESSION_TOKEN", "mode": "deny"},
+        {"name": "AWS_BEARER_TOKEN_BEDROCK", "mode": "deny"},
+        {"name": "ANTHROPIC_API_KEY", "mode": "deny"}
       ]
     }
   },
   "cleanupPeriodDays": 30,
   "env": {
-    "CLAUDE_CODE_USE_BEDROCK": "1",
-    "AWS_REGION": "eu-west-1",
-    "AWS_PROFILE": "haistack-bedrock",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "<Bedrock inference profile id or ARN approved for your account>",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "<Bedrock inference profile id or ARN approved for your account>",
-    "ANTHROPIC_CUSTOM_HEADERS": "X-Amzn-Bedrock-GuardrailIdentifier: <GuardrailArn stack output>\nX-Amzn-Bedrock-GuardrailVersion: <GuardrailVersion stack output>",
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
     "HAISTACK_POLICY": "/etc/haistack/guard-policy.json"
   }

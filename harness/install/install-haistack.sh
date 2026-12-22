@@ -8,6 +8,7 @@
 #   --wheel FILE      install the guard from a wheel you built in CI (no network needed)
 #   --index-url URL   build and install the guard through your internal package mirror
 #   --claude          also install the Claude Code managed settings and MCP configuration
+#   --bedrock         with --claude: Claude Code uses Amazon Bedrock (the AWS add-on)
 #   --prefix DIR      default /opt/haistack
 #   --etc DIR         default /etc/haistack
 #   --python BIN      default python3 (3.9 or later)
@@ -17,13 +18,14 @@
 # scripts the CI components run.
 set -euo pipefail
 
-prefix=/opt/haistack etc=/etc/haistack python=python3 wheel="" index_url="" claude=0
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+prefix=/opt/haistack etc=/etc/haistack python=python3 wheel="" index_url="" claude=0 bedrock=0
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --wheel) wheel="$2"; shift 2 ;;
     --index-url) index_url="$2"; shift 2 ;;
     --claude) claude=1; shift ;;
+    --bedrock) bedrock=1; shift ;;
     --prefix) prefix="$2"; shift 2 ;;
     --etc) etc="$2"; shift 2 ;;
     --python) python="$2"; shift 2 ;;
@@ -33,6 +35,7 @@ while [ $# -gt 0 ]; do
 done
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 2; }
 [ -n "$wheel" ] || [ -n "$index_url" ] || { echo "give --wheel or --index-url" >&2; usage; }
+[ "$bedrock" = 0 ] || [ "$claude" = 1 ] || { echo "--bedrock needs --claude" >&2; usage; }
 "$python" -c 'import sys; sys.exit(sys.version_info < (3, 9))' || { echo "$python must be Python 3.9 or later" >&2; exit 2; }
 
 src="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -49,6 +52,9 @@ else
   "$prefix/venv/bin/pip" install --quiet --index-url "$index_url" "$src/guard"
 fi
 "$prefix/venv/bin/haistack-guard" --help >/dev/null
+# The guard and the Claude Code settings know the sandbox by its plain name.
+install -d -m 0755 /usr/local/bin
+ln -sfn "$prefix/venv/bin/haistack-sandbox" /usr/local/bin/haistack-sandbox
 
 echo "== rulebook and CI scripts in $prefix/share"
 rm -rf "$prefix/share.new"
@@ -73,14 +79,17 @@ if [ "$claude" = 1 ]; then
     *) echo "unsupported OS for --claude" >&2; exit 2 ;;
   esac
   echo "== Claude Code managed files in $cdir"
-  install -d -m 0755 "$cdir"
-  for f in managed-settings.json managed-mcp.json; do
+  install -d -m 0755 "$cdir" "$cdir/managed-settings.d"
+  files="managed-settings.json managed-mcp.json"
+  if [ "$bedrock" = 1 ]; then files="$files managed-settings.d/20-bedrock.json"; else rm -f "$cdir/managed-settings.d/20-bedrock.json"; fi
+  for f in $files; do
     sed -e "s#/opt/haistack#$prefix#g" -e "s#/etc/haistack#$etc#g" "$src/harness/claude/$f" > "$cdir/$f.new"
     "$python" -m json.tool "$cdir/$f.new" >/dev/null
     chmod 0644 "$cdir/$f.new"
     mv "$cdir/$f.new" "$cdir/$f"
   done
-  echo "  fill in the model ids, guardrail id and MCP URLs in $cdir before users start Claude Code"
+  echo "  replace every <...> and example.com value in $cdir before users start Claude Code:"
+  grep -rnoE '<[^>"]+>|[a-z.]+\.example\.com' "$cdir" | sort -u | sed 's/^/    /' || true
 fi
 
 chown -R root "$prefix" "$etc"
