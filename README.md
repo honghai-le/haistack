@@ -78,8 +78,8 @@ Each issue is a card on your GitLab board. `phase::â€¦` is the stage, `status::â
 tools from that label, and CI checks who set it. Your label names can differ: see
 [docs/board.md](docs/board.md).
 
-Details, stage by stage: [docs/lifecycle.md](docs/lifecycle.md). It also shows how haistack compares with
-[Anthropic's AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook), which we used as a reference.
+Details, stage by stage: [docs/lifecycle.md](docs/lifecycle.md). The stages come from what Microsoft, Meta, Anthropic and OpenAI
+publish, made into one model: [docs/stage-model.md](docs/stage-model.md). It also says what haistack does not have yet.
 
 ## How it protects you
 
@@ -116,7 +116,7 @@ company data stays out of the context, and you keep your MCP servers. The limits
 
 | Path | What |
 | --- | --- |
-| [`docs/`](docs/) | Bottleneck, containment, principles, lifecycle, board labels, guardrails, data protection, MCP, code mode, audit, alerting, incident response, improvement loop, knowledge, rollout, ADRs |
+| [`docs/`](docs/) | Bottleneck, containment, principles, lifecycle, stage model, board labels, guardrails, data protection, MCP, code mode, audit, alerting, incident response, improvement loop, knowledge, rollout, ADRs |
 | [`rulebook/`](rulebook/) | `rules.json`, the only source of rules, and `labels.json`, the board labels |
 | [`tools/render.py`](tools/render.py) | Renders the rulebook into AGENTS.md, Kiro steering, Duo instructions, the guard policy and docs |
 | [`tools/rename_labels.py`](tools/rename_labels.py) | Changes the board label names to yours, everywhere |
