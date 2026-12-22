@@ -24,9 +24,11 @@ from .globmatch import glob_match, is_inside, match_path, path_candidates
 from .injection import SEVERITY_ORDER
 from .normalize import Call
 from .secrets import collect_strings, find_secrets, has_high, secret_env_refs
-from .shell import INTERPRETERS, RUNNERS, Segment, parse, positionals
+from .shell import INTERPRETERS, RUNNERS, Parsed, Segment, parse, positionals
 
 RANK = {"allow": 0, "ask": 1, "deny": 2}
+
+SANDBOX = "haistack-sandbox"
 
 # Secret file names hidden inside larger tokens, such as inline code or
 # "--env-file=.env". Example and template files are allowed.
@@ -117,6 +119,24 @@ def _split_assign(token: str) -> List[str]:
     if token.startswith("@") and len(token) > 1:
         parts.append(token[1:])
     return [p for p in parts if p]
+
+
+def _read(path: str) -> str:
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _git_folder(root: str) -> str:
+    """The folder with the settings and hooks of a repository. In a worktree, .git is a file that names it."""
+    path = os.path.join(root, ".git")
+    m = re.match(r"gitdir:\s*(.+)", _read(path)) if os.path.isfile(path) else None
+    if not m:
+        return path
+    folder = os.path.join(root, m.group(1).strip())
+    return os.path.normpath(os.path.join(folder, _read(os.path.join(folder, "commondir")).strip()))
 
 
 class Evaluator:
@@ -401,9 +421,20 @@ class Evaluator:
                     break
         for s in segs:
             out += self.eval_segment(s)
+        if any(s.cmd == SANDBOX for s in segs) and not self._sandbox_alone(parsed):
+            out.append(deny("HS-503", "Call the sandbox alone and in plain text: haistack-sandbox -- COMMAND. No other "
+                                      "command, pipe, redirect or variable around it. For more than one command use "
+                                      "haistack-sandbox -- sh -c '...'.", "medium"))
         read_only = (bool(segs) and all(self.segment_read_only(s) for s in segs) and not parsed.parse_error
                      and not parsed.computed)
         return out, read_only
+
+    @staticmethod
+    def _sandbox_alone(parsed: Parsed) -> bool:
+        """haistack-sandbox runs outside the OS sandbox, so nothing else may run on the same line."""
+        s = parsed.segments[0]
+        return (len(parsed.segments) == 1 and parsed.tokens[0] == SANDBOX and len(s.args) > 1 and s.args[0] == "--"
+                and not (s.redirect_targets or s.inputs or s.expansion or parsed.parse_error))
 
     @staticmethod
     def _decodes_and_runs(segs: List[Segment], low: str) -> bool:
@@ -422,6 +453,8 @@ class Evaluator:
     def segment_read_only(self, s: Segment) -> bool:
         if s.redirect_targets:
             return False
+        if s.cmd == SANDBOX:  # it works on a copy, without network or keys, so it changes nothing here
+            return True
         if s.cmd == "git":
             sub = self._git_sub(s.args)[0]
             return sub in self.p["shell"].get("git_read_only", []) or sub in ("", "--version", "--help")
@@ -601,6 +634,10 @@ class Evaluator:
                                           "open a draft MR.", "high"))
             if "--tags" in flags or "--follow-tags" in flags:
                 out.append(ask("HS-601", "Pushing tags can start a release. The user must confirm.", "medium"))
+            unsafe = self._unsafe_push(s, flags, pos)
+            if unsafe:
+                out.append(deny("HS-503", "git push runs with the user's key, outside the sandbox. %s Tell the user, "
+                                          "who can push." % unsafe, "medium"))
             out.append(Result(self.p["git"].get("push_decision", "ask"), "HS-001",
                               "Pushing changes the shared repository. The user must confirm the branch.", "low"))
         elif sub == "commit":
@@ -644,6 +681,29 @@ class Evaluator:
         elif sub == "rebase" and any(a.startswith("--exec") or a == "-x" for a in flags):
             out.append(ask("HS-503", "git rebase --exec runs commands. The user must confirm.", "medium"))
         return out
+
+    def _unsafe_push(self, s: Segment, flags: List[str], pos: List[str]) -> str:
+        """Why this push could run code the agent wrote, or send code to another place. Empty when it cannot."""
+        if s.env or any(f.split("=")[0] in ("--receive-pack", "--exec", "--repo", "--recurse-submodules") for f in flags):
+            return "It must not set variables or start other programs."
+        folder = _git_folder(self.ctx.project_root)
+        config = _read(os.path.join(folder, "config"))
+        if pos and not re.search(r'(?m)^\s*\[remote "%s"\]' % re.escape(pos[0]), config):
+            return "%s is not a remote that the user set up." % pos[0]
+        if re.search(r"(?im)^\s*\[include", config):
+            return "The Git settings of this repository load another file, which can start programs."
+        hooks = os.path.join(folder, "hooks")
+        for text in (config, _read(os.path.join(self.ctx.user_home, ".gitconfig")),
+                     _read(os.path.join(self.ctx.user_home, ".config", "git", "config"))):
+            m = re.search(r'(?im)^\s*hookspath\s*=\s*"?([^"\n#;]+)', text)
+            if m:
+                hooks = os.path.join(self.ctx.project_root, os.path.expanduser(m.group(1).strip()))
+                if is_inside(os.path.normpath(hooks), self.ctx.project_root):
+                    return "This repository keeps its Git hooks in the project, where an agent can change them."
+                break
+        if any(os.path.exists(os.path.join(hooks, name)) for name in ("pre-push", "reference-transaction")):
+            return "A Git hook would run code of the project."
+        return ""
 
     # ----- aws ---------------------------------------------------------------------------------
     def _aws(self, s: Segment) -> List[Result]:

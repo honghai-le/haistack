@@ -1,0 +1,36 @@
+{
+  "note": "Possible causes for each stage, how to check them, and what helps. find_bottleneck.py prints them and the bottleneck skill checks them against your own pages. They are a starting list from practice, not measured results. Add your own with a merge request.",
+  "stages": {
+    "intake": [
+      {"cause": "Requests are unclear, so they go back and forth", "check": "Issues without acceptance criteria, and many questions in the comments", "fix": "Let AI draft the criteria from the issue template. The product owner only corrects and accepts", "uses": "intake skill, issue templates"},
+      {"cause": "Nobody decides what comes next", "check": "Cards wait although nobody works on them. No name next to the decision", "fix": "Name one product owner and a fixed time each week to accept or refuse", "uses": "gate G1, weekly flow report"}
+    ],
+    "analyze": [
+      {"cause": "The knowledge is in old documents or in one person's head", "check": "The same expert is asked for every change", "fix": "Import the documents, write down the expert's answers as service and process pages, and let AI draft the spec from them", "uses": "import_knowledge.py, analyze skill"},
+      {"cause": "Small changes wait for a full spec", "check": "Bugs spend as long here as features", "fix": "Send bugs and chores down the short path", "uses": "type labels, critical_paths"}
+    ],
+    "design": [
+      {"cause": "Every change waits for the same design meeting", "check": "A fixed meeting day, or one architect for everything", "fix": "Review in the issue as soon as a design is ready. Keep the meeting for high-risk changes", "uses": "gate G3, short path"},
+      {"cause": "The reviewer has to ask for missing facts", "check": "More than one round of comments for each design", "fix": "Let AI fill in the design template and its checklist before a person reads it", "uses": "design skill"}
+    ],
+    "develop": [
+      {"cause": "Tests are slow, or run by hand", "check": "No single command that checks everything, or it takes more than a few minutes", "fix": "Make one verify command first. AI can then run it again and again without a person", "uses": "scripts/verify.sh, develop skill"},
+      {"cause": "The pieces of work are too big", "check": "Merge requests with far more than 400 changed lines", "fix": "Split the issue in the design stage, one merge request for each piece", "uses": "rule HS-405, design skill"},
+      {"cause": "There is simply more to build than people can write", "check": "No waiting in this stage, and the other stages are quick", "fix": "Let Claude Code write code and tests inside the guard. Watch the review stage: it gets the work next", "uses": "develop skill, guard"}
+    ],
+    "qa": [
+      {"cause": "People repeat the same tests by hand", "check": "A checklist or a spreadsheet of test steps", "fix": "Turn the list into automatic tests, the steps that failed most often first. AI writes them, a person checks them", "uses": "qa skill, verify CI component"},
+      {"cause": "One shared test system", "check": "People ask each other whether it is free", "fix": "Start a fresh test system for each merge request. If that is not possible, book it for the shortest tests first", "uses": "your CI"}
+    ],
+    "review": [
+      {"cause": "Only one or two people may approve", "check": "The same name on most approvals", "fix": "Name code owners for each part of the code, at least two for each part", "uses": "CODEOWNERS, gate G4"},
+      {"cause": "Reviewers have to collect the facts first", "check": "Comments that ask for test results, reasons or a smaller change", "fix": "Bring the test map, the risks and a first automatic review with the merge request, and keep it small", "uses": "qa and mr-manager skills, GitLab Duo"},
+      {"cause": "Every change gets the same long review", "check": "A text fix waits as long as a payment change", "fix": "Mark the critical files. Review them deeply, and the rest by its tests and findings", "uses": "critical_paths, short path"}
+    ],
+    "release": [
+      {"cause": "Someone follows a deployment document by hand", "check": "A page with steps to copy, click or type", "fix": "Turn the page into a pipeline job, step by step. A person still approves each deployment", "uses": "imported process page, gate G5"},
+      {"cause": "Releases wait for a fixed day or meeting", "check": "Finished work leaves in groups", "fix": "Approve each change when it is ready. Ask first whether a law or a contract needs the meeting, or only a habit", "uses": "protected environment, gate G5"},
+      {"cause": "People are afraid of a release because going back is hard", "check": "No written way back, or nobody has tried it", "fix": "Write the way back in the release notes and practice it once on a test system", "uses": "release skill"}
+    ]
+  }
+}

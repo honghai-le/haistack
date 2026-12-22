@@ -124,6 +124,9 @@ haistack-release-deploy:
   needs:
     - job: haistack-release-plan
       artifacts: true
+    # With the migrate component for this environment: the database first, then the code.
+    - job: haistack-migrate-$[[ inputs.environment ]]
+      optional: true
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
       when: manual

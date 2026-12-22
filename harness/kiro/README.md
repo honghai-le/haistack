@@ -28,6 +28,7 @@ The answer must be a non-zero exit with the reason on stderr.
 |---|---|---|---|
 | Asking the user | A hook can answer "ask" | A hook can only allow or block | The guard blocks every "ask" decision in Kiro. A person runs that step (for example `git push`), or uses Claude Code where the user confirms. |
 | Cleaning tool output | PostToolUse can replace the output | PostToolUse cannot change or undo the call | Secret files and commands are blocked before the call. MCP output is cleaned by the MCP proxy, which works the same for both tools. The post hook still logs, and marks the session tainted when it sees suspicious text. |
+| Sandbox for commands | Built in, required by the managed settings | We know of no setting that requires one | The guard checks each command. Tests and scripts run with `haistack-sandbox -- COMMAND`, which works the same for both tools. |
 | Settings users cannot change | `managed-settings.json` | Organization controls in the Kiro console, and `managed-settings.json` for sign-in and admin permission policies | See "Organization settings" below. |
 | Tool names | Stable | Differ between IDE and CLI versions | Unknown tool names are "ask", so in Kiro they are blocked until the policy knows them. |
 

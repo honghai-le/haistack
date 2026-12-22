@@ -22,6 +22,18 @@
     "max_denies": 5,
     "window_seconds": 900
   },
+  "sandbox": {
+    "engine": "docker",
+    "max_minutes": 30,
+    "memory": "4g",
+    "cpus": "2",
+    "max_processes": 512,
+    "max_output_chars": 100000
+  },
+  "code_mode": {
+    "max_calls": 200,
+    "max_seconds": 300
+  },
   "meta_tools": [
     "AskUserQuestion",
     "ExitPlanMode",
@@ -71,6 +83,14 @@
       "**/.pypirc",
       "**/.netrc",
       "**/.git-credentials",
+      "**/.pgpass",
+      "**/.pg_service.conf",
+      "**/.my.cnf",
+      "**/.mylogin.cnf",
+      "**/.gnupg/**",
+      "**/.config/gh/**",
+      "**/.config/glab-cli/**",
+      "**/.vault-token",
       "**/.docker/config.json",
       "**/.kube/config",
       "**/secrets/**",
@@ -114,6 +134,7 @@
       "**/.vscode/settings.json",
       "**/.haistack/**",
       "**/haistack-guard*",
+      "**/haistack-sandbox*",
       "**/haistack_guard/**",
       "~/.bashrc",
       "~/.zshrc",
@@ -769,14 +790,279 @@
           "exec",
           "compose",
           "create",
+          "start",
+          "attach",
+          "commit",
           "cp",
           "build",
-          "buildx"
+          "buildx",
+          "pull",
+          "load",
+          "import",
+          "network",
+          "volume",
+          "plugin",
+          "swarm",
+          "service",
+          "stack"
         ],
-        "decision": "ask",
+        "decision": "deny",
         "rule_id": "HS-105",
         "severity": "medium",
-        "reason": "Containers can run outside the sandbox and its network allowlist. The user must confirm."
+        "reason": "Whoever starts a container can reach the network and every file on this machine. Use haistack-sandbox -- COMMAND, or ask the user to run it."
+      },
+      {
+        "commands": [
+          "docker-compose",
+          "podman-compose"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-105",
+        "severity": "medium",
+        "reason": "Whoever starts a container can reach the network and every file on this machine. Use haistack-sandbox -- COMMAND, or ask the user to run it."
+      },
+      {
+        "commands": [
+          "psql",
+          "pg_dump",
+          "pg_dumpall",
+          "pg_restore",
+          "createdb",
+          "dropdb",
+          "pgcli",
+          "mysql",
+          "mysqldump",
+          "mysqladmin",
+          "mycli",
+          "mariadb",
+          "mariadb-dump",
+          "mongo",
+          "mongosh",
+          "mongodump",
+          "mongorestore",
+          "redis-cli",
+          "valkey-cli",
+          "sqlcmd",
+          "bcp",
+          "sqlplus",
+          "sqlldr",
+          "cqlsh",
+          "clickhouse-client",
+          "snowsql",
+          "bq",
+          "usql"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-306",
+        "severity": "high",
+        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. This client could reach a real one."
+      },
+      {
+        "commands": [
+          "alembic",
+          "flyway",
+          "liquibase",
+          "dbmate",
+          "goose",
+          "migrate",
+          "sqitch"
+        ],
+        "subcommands": [
+          "upgrade",
+          "downgrade",
+          "stamp",
+          "migrate",
+          "clean",
+          "undo",
+          "repair",
+          "baseline",
+          "update",
+          "rollback",
+          "drop-all",
+          "dropall",
+          "up",
+          "up-by-one",
+          "up-to",
+          "down",
+          "down-to",
+          "drop",
+          "force",
+          "goto",
+          "deploy",
+          "revert",
+          "rebase",
+          "redo",
+          "reset",
+          "load"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-306",
+        "severity": "high",
+        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
+      },
+      {
+        "commands": [
+          "prisma",
+          "knex",
+          "sequelize",
+          "sequelize-cli",
+          "typeorm",
+          "mikro-orm",
+          "rails",
+          "rake",
+          "flask",
+          "php",
+          "artisan",
+          "mix",
+          "atlas",
+          "sqlx",
+          "diesel",
+          "dotnet",
+          "dotnet-ef"
+        ],
+        "subcommands": [
+          "migrate deploy",
+          "migrate dev",
+          "migrate reset",
+          "migrate resolve",
+          "db push",
+          "db execute",
+          "db seed",
+          "db upgrade",
+          "db downgrade",
+          "db:migrate",
+          "db:migrate:undo",
+          "db:migrate:undo:all",
+          "db:rollback",
+          "db:drop",
+          "db:reset",
+          "db:setup",
+          "db:prepare",
+          "db:seed",
+          "db:seed:all",
+          "db:schema:load",
+          "db:wipe",
+          "artisan migrate",
+          "migrate:latest",
+          "migrate:up",
+          "migrate:down",
+          "migrate:rollback",
+          "migrate:fresh",
+          "migrate:refresh",
+          "migrate:reset",
+          "seed:run",
+          "migration:run",
+          "migration:revert",
+          "migration:up",
+          "migration:down",
+          "schema:sync",
+          "schema:drop",
+          "schema:fresh",
+          "schema apply",
+          "schema clean",
+          "migrate apply",
+          "ecto.migrate",
+          "ecto.rollback",
+          "ecto.drop",
+          "ecto.reset",
+          "migration run",
+          "migration revert",
+          "migration redo",
+          "migrate run",
+          "migrate revert",
+          "database reset",
+          "database drop",
+          "database setup",
+          "database update"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-306",
+        "severity": "high",
+        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
+      },
+      {
+        "commands": [
+          "manage.py",
+          "django-admin",
+          "python",
+          "python3",
+          "py"
+        ],
+        "subcommands": [
+          "migrate",
+          "dbshell",
+          "flush",
+          "loaddata"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-306",
+        "severity": "high",
+        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
+      },
+      {
+        "commands": [
+          "drizzle-kit"
+        ],
+        "subcommands": [
+          "push",
+          "migrate"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-306",
+        "severity": "high",
+        "reason": "Agents use only the throwaway test database: haistack-sandbox -- COMMAND. You write the migration. The pipeline runs it on staging and production, after a person approves the release."
+      },
+      {
+        "commands": [
+          "npm",
+          "pnpm",
+          "yarn",
+          "make",
+          "just",
+          "task",
+          "bun",
+          "composer"
+        ],
+        "positional_contains": [
+          "migrat",
+          "seed",
+          "db:",
+          "db-"
+        ],
+        "decision": "ask",
+        "rule_id": "HS-306",
+        "severity": "medium",
+        "reason": "This script name looks like a database step. Run it as haistack-sandbox -- COMMAND, or the user confirms."
+      },
+      {
+        "commands": [
+          "migrate",
+          "migrations",
+          "run-migrations",
+          "db-migrate",
+          "seed",
+          "db-seed"
+        ],
+        "decision": "ask",
+        "rule_id": "HS-306",
+        "severity": "medium",
+        "reason": "This script name looks like a database step. Run it as haistack-sandbox -- COMMAND, or the user confirms."
+      },
+      {
+        "commands": [
+          "sh",
+          "bash",
+          "zsh",
+          "dash"
+        ],
+        "positional_contains": [
+          "migrat",
+          "seed"
+        ],
+        "decision": "ask",
+        "rule_id": "HS-306",
+        "severity": "medium",
+        "reason": "This script name looks like a database step. Run it as haistack-sandbox -- COMMAND, or the user confirms."
       },
       {
         "commands": [
@@ -1096,6 +1382,7 @@
       "gitlab": {
         "description": "Company GitLab. Read issues, MRs, pipelines and code. Write only comments, branches and draft MRs.",
         "untrusted_output": true,
+        "read_only_key": false,
         "deny": [
           "*merge_merge_request*",
           "*approve*",
@@ -1188,6 +1475,7 @@
       "code": {
         "description": "Source code search and graph (for example GitLab Orbit). Read only; runs with the user's permissions.",
         "untrusted_output": true,
+        "read_only_key": false,
         "deny": [],
         "ask": [],
         "allow": [
@@ -1202,6 +1490,7 @@
       "knowledge": {
         "description": "Business knowledge base (service catalog, glossary, ADRs, runbooks). Changes only by MR.",
         "untrusted_output": false,
+        "read_only_key": false,
         "deny": [
           "*delete*",
           "*update*",

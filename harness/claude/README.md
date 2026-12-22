@@ -5,6 +5,7 @@ Files that an administrator deploys to every developer machine and runner that u
 | File | Install to (Linux and WSL) | Install to (macOS) | Install to (Windows) |
 |---|---|---|---|
 | `managed-settings.json` | `/etc/claude-code/managed-settings.json` | `/Library/Application Support/ClaudeCode/managed-settings.json` | `C:\Program Files\ClaudeCode\managed-settings.json` |
+| `managed-settings.d/20-bedrock.json` (AWS add-on) | `/etc/claude-code/managed-settings.d/` | `/Library/Application Support/ClaudeCode/managed-settings.d/` | `C:\Program Files\ClaudeCode\managed-settings.d\` |
 | `managed-mcp.json` | `/etc/claude-code/managed-mcp.json` | `/Library/Application Support/ClaudeCode/managed-mcp.json` | `C:\Program Files\ClaudeCode\managed-mcp.json` |
 | guard policy | `/etc/haistack/guard-policy.json` | `/Library/Application Support/haistack/guard-policy.json` | `C:\ProgramData\haistack\guard-policy.json` |
 | MCP pins | `/etc/haistack/mcp-pins.json` | same folder as the policy | same folder as the policy |
@@ -22,19 +23,29 @@ On macOS and Windows, change the hook and proxy paths (`/opt/haistack/...`, `/et
 | Only managed hooks | `allowManagedHooksOnly: true` | Project files cannot add hooks that run code, and cannot remove the guard. |
 | The guard | `hooks` | Every tool call, prompt and tool result goes through `haistack-guard`. It denies, asks or allows, redacts secrets in results and writes the audit log. If the guard fails, the call is denied. |
 | Deny and ask rules | `permissions.deny`, `permissions.ask` | A second layer for the most important rules, checked by Claude Code itself. |
-| OS sandbox | `sandbox` | Bash commands run with file system and network limits. `allowUnsandboxedCommands: false` stops a command from asking to run outside the sandbox. The sandbox works on macOS, Linux and WSL2, not on native Windows. Use WSL2 for repositories that are `confidential`. |
+| OS sandbox | `sandbox.enabled`, `failIfUnavailable: true` | Shell commands run with file and network limits. When the sandbox cannot run, Claude Code does not start. It works on macOS, Linux and WSL2, **not on native Windows**: use WSL2 there. |
+| No asking to leave it | `allowUnsandboxedCommands: false`, `excludedCommands` | A command cannot ask to run outside the sandbox. Only two may: `haistack-sandbox` (it needs the container engine and builds a stricter box) and `git push` (it needs the user's Git key, and the user confirms it). The guard checks both again. Do not add more: a script behind such a command is outside too. |
+| One way out | `sandbox.network.allowedDomains`, `allowManagedDomainsOnly` | Only your package registry, and only with an address that cannot take uploads. GitLab is not on the list on purpose: agents reach it through the MCP proxy. |
+| Keys stay outside | `sandbox.credentials` | Key files are hidden from commands, and variables such as `GITLAB_TOKEN`, `DATABASE_URL` and `SSH_AUTH_SOCK` are removed. Add the names that your company uses. The `Read(...)` deny rules do the same for Claude Code's own file tool. |
 | Approved MCP servers only | `managed-mcp.json` | When this file exists, users cannot add other MCP servers. Each server runs behind the guard's MCP proxy. |
-| Approved model endpoint | `env.CLAUDE_CODE_USE_BEDROCK` | All model traffic goes to your AWS account through Amazon Bedrock. Bedrock does not use your prompts to train models. |
-| Bedrock guardrail | `env.ANTHROPIC_CUSTOM_HEADERS` | Every request carries your guardrail id. An IAM condition in the haistack stack rejects requests without it. The guardrail blocks or masks AWS keys and other secrets in prompts and answers. |
+| Company account only | `forceLoginMethod`, `forceLoginOrgUUID`, `allowedProviders` | Claude Code starts only with an account of your Claude organization, and not with a private API key. `allowedProviders` needs Claude Code 2.1.285 or later. |
+| AWS add-on: approved model endpoint | `env.CLAUDE_CODE_USE_BEDROCK` | All model traffic goes to your AWS account through Amazon Bedrock. |
+| AWS add-on: Bedrock guardrail | `env.ANTHROPIC_CUSTOM_HEADERS` | Every request carries your guardrail id. An IAM condition in the haistack stack rejects requests without it. The guardrail blocks or masks AWS keys and other secrets in prompts and answers. |
 | Less data leaves | `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` | Turns off telemetry, error reporting and other non-essential traffic. |
-| Short local history | `cleanupPeriodDays: 30` | Local transcripts are removed after 30 days. The lasting record is the audit log and the Bedrock invocation log in S3, not the laptop. |
+| Short local history | `cleanupPeriodDays: 30` | Local transcripts are removed after 30 days. The lasting record is the audit log ([docs/audit.md](../../docs/audit.md)), not the laptop. |
 
-The `AWS_PROFILE` in `env` is a profile that can only call Bedrock (see `infra`). Commands the agent runs with `aws` use the same profile, so by default they cannot read or change other AWS resources. A developer who needs read-only AWS data in a task passes `--profile <read-only profile>` and the guard checks the call.
+`autoAllowBashIfSandboxed` is `false`, so your permission rules still decide which commands ask. The documentation does not say whether a question from the guard's hook still appears when it is `true`. Test that on your version before you change it.
+
+With the AWS add-on, `AWS_PROFILE` is a profile that can only call Bedrock (see `infra`). Claude Code itself uses it. Commands of the agent cannot: `~/.aws` is hidden in the sandbox. Commands that need AWS, such as `cdk diff`, run in the merge request pipeline.
+
+How the boundaries work together is in [docs/containment.md](../../docs/containment.md).
 
 ## Fill in before you deploy
 
-- `AWS_REGION`, the model ids and the guardrail id and version. The model ids are Bedrock inference profiles that your AWS administrator approved. The guardrail values are outputs of the haistack CDK stack.
-- `sandbox.network.allowedDomains`: your GitLab host and your internal package registry.
+- `forceLoginOrgUUID`: the id of your Claude organization. Until you fill it in, nobody can sign in.
+- `sandbox.network.allowedDomains`: your package registry, with an address that can only download.
+- `sandbox.credentials`: other key files and variables that your company uses.
+- With the AWS add-on, in `managed-settings.d/20-bedrock.json`: `AWS_REGION`, the model ids and the guardrail id and version. The model ids are Bedrock inference profiles that your AWS administrator approved. The guardrail values are outputs of the haistack CDK stack.
 - The MCP server commands in `managed-mcp.json`. Install MCP clients and servers from your internal registry into `/opt/haistack/mcp` with a lockfile, never with `npx -y` at run time.
 
 ## MCP pins
@@ -51,4 +62,4 @@ Read each tool's description and schema, merge the pins into `mcp-pins.json` in 
 
 ## The plugin
 
-The skills for each lifecycle stage are a Claude Code plugin in [`plugins/haistack`](../../plugins/haistack). Add this repository (or your fork) as a plugin marketplace and install `haistack`. The skills are guidance. The guard and GitLab enforce the rules whether or not a skill is used.
+The skills for each lifecycle stage, and the `bottleneck` skill, are a Claude Code plugin in [`plugins/haistack`](../../plugins/haistack). Add this repository (or your fork) as a plugin marketplace and install `haistack`. The skills are guidance. The guard and GitLab enforce the rules whether or not a skill is used.

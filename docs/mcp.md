@@ -1,7 +1,7 @@
 # MCP servers
 
 **You choose the tools.** haistack comes with GitLab, a code search and a knowledge base. You add your own: logs, metrics,
-tickets, jobs, documents. Each one gets the same protection, whatever vendor it is from.
+jobs, documents. Each one gets the same protection, whatever vendor it is from.
 
 Agents reach company systems only through approved MCP servers, and every server runs behind
 the haistack MCP proxy. The list is in `harness/claude/managed-mcp.json` (Claude Code, managed:
@@ -22,7 +22,7 @@ untrusted text: a suspicious result taints the session (HS-201, HS-202).
 
 ```bash
 python3 tools/add_mcp.py logs https://mcp.example.com/logs              # a remote server
-python3 tools/add_mcp.py tickets /opt/haistack/mcp/bin/tickets-mcp      # an installed program
+python3 tools/add_mcp.py docs /opt/haistack/mcp/bin/docs-mcp            # an installed program
 python3 tools/add_mcp.py --remove code                                  # one you do not use
 ```
 
@@ -42,7 +42,8 @@ nobody has reviewed that code.
 
 A tool's name, description and input schema are pinned by hash in `/etc/haistack/mcp-pins.json`.
 With `require_pins: true`, the proxy hides every tool that has no pin, and every tool whose
-definition changed since it was pinned. A missing pins file hides all tools (fail closed).
+definition changed since it was pinned. It checks again at **every call**, so a client that knows the name of a hidden tool cannot use it.
+A missing pins file hides all tools (fail closed).
 
 To pin a server after you review its tools:
 
@@ -57,6 +58,8 @@ configuration repository by MR (gate G6), and roll the file out with the install
 
 - Use service accounts with the smallest scope: read-only tokens where the server allows it.
   The GitLab MCP runs as the user, so GitLab permissions apply on top of the proxy.
-- If a server can also write, use its read-only mode or a read-only token. Do not rely on the tool names alone.
+- If a server can also write, use its read-only mode or a read-only token. Do not rely on the tool names alone. When you have checked
+  that the token cannot write, set `"read_only_key": true` for the server in the guard policy. Without it, no script can use the server.
+- For questions about large data there is a plan to let a script make the calls: [code-mode.md](code-mode.md).
 - Never give an MCP server production write access. Production data is read-only and scoped (HS-303).
 - A new server, a new tool or a wider permission is a harness change (G6).

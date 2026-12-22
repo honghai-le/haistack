@@ -1,6 +1,6 @@
 # ADR 0005: The kill switch is an IAM policy version
 
-- Status: accepted
+- Status: accepted, for the AWS add-on (see [ADR 0009](0009-containment-and-optional-aws.md))
 - Date: 2026-12-22
 
 ## Context

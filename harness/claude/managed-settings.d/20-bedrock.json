@@ -1,0 +1,11 @@
+{
+  "allowedProviders": ["bedrock"],
+  "env": {
+    "CLAUDE_CODE_USE_BEDROCK": "1",
+    "AWS_REGION": "eu-west-1",
+    "AWS_PROFILE": "haistack-bedrock",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "<Bedrock inference profile id or ARN approved for your account>",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "<Bedrock inference profile id or ARN approved for your account>",
+    "ANTHROPIC_CUSTOM_HEADERS": "X-Amzn-Bedrock-GuardrailIdentifier: <GuardrailArn stack output>\nX-Amzn-Bedrock-GuardrailVersion: <GuardrailVersion stack output>"
+  }
+}

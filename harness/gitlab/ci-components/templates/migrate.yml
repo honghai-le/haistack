@@ -1,0 +1,42 @@
+# haistack migrate component: the only place where a migration meets a real database (HS-306).
+#
+#   default branch    haistack-migrate-<environment>   manual job in a protected environment (gate G5)
+#
+# Works with any host and any migration tool. Include it once for each environment, for example
+# staging and production. Only the approvers of the protected environment can approve, and GitLab
+# records who approved and who ran it. Agents never run it (HS-304).
+#
+# The login of the real database is a CI/CD variable that is protected and limited to this one
+# environment. No other job can read it, so no agent and no merge request pipeline can.
+# harden-project.sh reports a database variable that is not set up like this.
+spec:
+  inputs:
+    environment:
+      description: Name of the protected environment, for example staging or production.
+    deployment_tier:
+      default: production
+      options: [production, staging, testing, development, other]
+    stage:
+      default: deploy
+    runner_tags:
+      type: array
+      default: [haistack-deploy]
+      description: A protected shell runner used only for deployments.
+    command:
+      default: ./scripts/migrate.sh
+      description: The command that runs the migrations. It is the same command that haistack-sandbox runs on the test database.
+---
+haistack-migrate-$[[ inputs.environment ]]:
+  stage: $[[ inputs.stage ]]
+  tags: $[[ inputs.runner_tags ]]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+      when: manual
+  allow_failure: false
+  resource_group: haistack-deploy-$[[ inputs.environment ]]
+  environment:
+    name: $[[ inputs.environment ]]
+    deployment_tier: $[[ inputs.deployment_tier ]]
+    action: start
+  script:
+    - $[[ inputs.command ]]

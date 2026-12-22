@@ -291,6 +291,45 @@ class CheckMrTest(unittest.TestCase):
         self.assertIn("-- users table", ch.removed["db/schema.sql"])
         self.assertNotIn("users table", " ".join(ch.status))
 
+    def test_a_migration_that_deletes_data_blocks(self) -> None:
+        self.good_change()
+        self.repo.write("db/migrations/002.sql", "ALTER TABLE users ADD COLUMN email text;\nDROP TABLE orders;\n")
+        self.repo.commit("feat: email\n\nAI-Assisted: claude-code")
+        labels = ["haistack::ai-assisted", "haistack-override-HS-604"]
+        self.assertIn("HS-604", self.rules(self.run_checks(self.env(), args(), self.api())[1]))
+        for who, blocked in (("dev", True), ("ai-bot", True), ("reviewer", False)):
+            api = self.api(labels, mr_events=[label_event(labels[1], who)])
+            with self.subTest(who):
+                self.assertEqual("HS-604" in self.rules(self.run_checks(self.env(), args(), api)[1]), blocked)
+
+    def test_what_counts_as_deleting_data(self) -> None:
+        bad = ["DROP TABLE orders;", "drop\n  schema shop cascade;", "ALTER TABLE users DROP COLUMN email;",
+               "ALTER TABLE users\n  DROP IF EXISTS email;", "TRUNCATE orders;", "TRUNCATE TABLE \"orders\";", "DELETE FROM orders;",
+               "op.execute('DELETE FROM orders')", "op.drop_column('users', 'email')", "    remove_column :users, :email",
+               "migrations.RemoveField(model_name='user', name='email')", "Schema::dropIfExists; $t->dropColumn('x')",
+               "await knex.schema.dropTableIfExists('orders')", "<dropTable tableName='orders'/>",
+               "def downgrade():\n    pass\n\ndef upgrade():\n    op.drop_table('orders')",
+               "-- +goose Down\nSELECT 1;\n-- +goose Up\nDROP TABLE orders;"]
+        good = ["CREATE TABLE orders (id int);", "ALTER TABLE users ALTER COLUMN x DROP NOT NULL;", "DROP INDEX a;",
+                "ALTER TABLE users DROP CONSTRAINT a;", "DELETE FROM orders WHERE id = 5;", "INSERT INTO notes VALUES ('x');",
+                "op.execute(\"DELETE FROM orders WHERE paid\")",
+                "def upgrade():\n    op.create_table('orders')\n\ndef downgrade():\n    op.drop_table('orders')",
+                "exports.up = (k) => k.schema.createTable('a')\nexports.down = (k) => k.schema.dropTable('a')",
+                "export async function up(db) { }\nexport async function down(db) {\n  await db.dropTable('a')\n}",
+                "-- migrate:up\nCREATE TABLE a (id int);\n-- migrate:down\nDROP TABLE a;",
+                "  def up\n    create_table :a\n  end\n  def down\n    drop_table :a\n  end",
+                "    public function up(): void\n    {\n    }\n    public function down(): void\n    {\n  Schema::drop('a');"]
+        for text in bad:
+            with self.subTest(text):
+                self.assertTrue(check_mr.deletes_data("db/migrations/1.sql", text.split("\n")))
+        for text in good:
+            with self.subTest(text):
+                self.assertEqual(check_mr.deletes_data("db/migrations/1.sql", text.split("\n")), [])
+        for path in ("migrations/001.down.sql", "migrations/001/down.sql", "db/U2__orders.sql", "db/revert/orders.sql"):
+            with self.subTest(path):
+                self.assertEqual(check_mr.deletes_data(path, ["DROP TABLE orders;"]), [])
+        self.assertTrue(check_mr.deletes_data("db/migrations/2_shutdown.sql", ["DROP TABLE orders;"]))
+
     def test_unapproved_registry_blocks(self) -> None:
         self.good_change()
         self.repo.write("package-lock.json", '{\n  "resolved": "https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz"\n}\n')

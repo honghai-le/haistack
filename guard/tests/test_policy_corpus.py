@@ -47,6 +47,7 @@ class CorpusTest(unittest.TestCase):
         free = [
             {"tool": "Bash", "input": {"command": "ls -la"}},
             {"tool": "Bash", "input": {"command": "git diff"}},
+            {"tool": "Bash", "input": {"command": "haistack-sandbox -- npm test"}},
             {"tool": "Read", "input": {"file_path": "src/app.py"}},
             {"tool": "Grep", "input": {"pattern": "x", "path": "src"}},
             {"tool": "mcp__gitlab__get_issue", "input": {"issue_iid": 1}},
@@ -59,6 +60,39 @@ class CorpusTest(unittest.TestCase):
         for case in free:
             with self.subTest(case=case):
                 self.assertEqual(self._decide(case, tainted=True).decision, "allow")
+
+    def test_a_push_never_runs_code_of_the_project(self) -> None:
+        """git push runs outside the OS sandbox with the user's key, so a Git hook must not come with it."""
+        push = {"tool": "Bash", "input": {"command": "git push -u origin ai/1-x"}}
+        config = os.path.join(self.box.project, ".git", "config")
+        with open(config, encoding="utf-8") as f:
+            good = f.read()
+        self.assertEqual(self._decide(push).decision, "ask")
+        for name, extra in (("hooks in the project", "[core]\n\thooksPath = .husky/_\n"),
+                            ("settings from another file", "[include]\n\tpath = ../.gitconfig\n")):
+            with self.subTest(name), open(config, "w", encoding="utf-8") as f:
+                f.write(good + extra)
+                f.flush()
+                self.assertEqual(self._decide(push).decision, "deny")
+        with open(config, "w", encoding="utf-8") as f:
+            f.write(good)
+        hook = os.path.join(self.box.project, ".git", "hooks", "pre-push")
+        os.makedirs(os.path.dirname(hook))
+        with open(hook, "w", encoding="utf-8") as f:
+            f.write("npm test\n")
+        self.assertEqual(self._decide(push).decision, "deny")
+
+    def test_push_from_a_worktree(self) -> None:
+        main = os.path.join(self.box.base, "main", ".git")
+        os.makedirs(os.path.join(main, "worktrees", "w1"))
+        os.replace(os.path.join(self.box.project, ".git", "config"), os.path.join(main, "config"))
+        os.rmdir(os.path.join(self.box.project, ".git"))
+        for path, text in ((os.path.join(self.box.project, ".git"), "gitdir: %s\n" % os.path.join(main, "worktrees", "w1")),
+                           (os.path.join(main, "worktrees", "w1", "commondir"), "../..\n")):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+        self.assertEqual(self._decide({"tool": "Bash", "input": {"command": "git push origin ai/1-x"}}).decision, "ask")
+        self.assertEqual(self._decide({"tool": "Bash", "input": {"command": "git push other ai/1-x"}}).decision, "deny")
 
     def test_our_gitlab_templates_can_be_posted(self) -> None:
         """The guard must not block the text that the skills tell an agent to post."""

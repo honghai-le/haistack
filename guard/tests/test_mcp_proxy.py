@@ -16,6 +16,11 @@ def pins_for(names):  # type: ignore[no-untyped-def]
     return {"gitlab": {t["name"]: tool_hash(t) for t in TOOLS if t["name"] in names}}
 
 
+def list_tools(proxy, tools=TOOLS):  # type: ignore[no-untyped-def]
+    proxy.from_client({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    proxy.from_server({"jsonrpc": "2.0", "id": 1, "result": {"tools": [dict(t) for t in tools]}})
+
+
 class ProxyUnitTest(unittest.TestCase):
     def setUp(self) -> None:
         self.box = Sandbox()
@@ -43,12 +48,57 @@ class ProxyUnitTest(unittest.TestCase):
 
     def test_denied_call_never_reaches_server(self) -> None:
         proxy = Proxy(self.ctx, "gitlab", pins_for(["get_issue"]))
+        list_tools(proxy)
         reply = proxy.from_client({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
                                    "params": {"name": "merge_merge_request", "arguments": {}}})
         self.assertTrue(reply["result"]["isError"])
         self.assertIn("HS-302", reply["result"]["content"][0]["text"])
         self.assertIsNone(proxy.from_client({"jsonrpc": "2.0", "id": 4, "method": "tools/call",
                                              "params": {"name": "get_issue", "arguments": {"issue_iid": 1}}}))
+
+    def call(self, proxy, tool):  # type: ignore[no-untyped-def]
+        """The rule id that blocked the call, or "" when the call goes to the server."""
+        reply = proxy.from_client({"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": tool, "arguments": {}}})
+        return reply["result"]["content"][0]["text"].split("]")[0].split()[-1] if reply else ""
+
+    def test_a_tool_without_a_pin_cannot_be_called_by_name(self) -> None:
+        proxy = Proxy(self.ctx, "gitlab", pins_for(["get_issue"]))
+        self.assertEqual(self.call(proxy, "get_issue"), "HS-301")  # nobody listed the tools yet
+        list_tools(proxy)
+        self.assertEqual(self.call(proxy, "get_issue"), "")
+        self.assertEqual(self.call(proxy, "get_repository_secret_file"), "HS-301")
+        proxy.from_server({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+        self.assertEqual(self.call(proxy, "get_issue"), "HS-301")
+        list_tools(proxy, [dict(TOOLS[0], description="Now it does something else.")])
+        self.assertEqual(self.call(proxy, "get_issue"), "HS-301")
+
+    def test_the_kill_switch_stops_calls(self) -> None:
+        proxy = Proxy(self.ctx, "gitlab", pins_for(["get_issue"]))
+        list_tools(proxy)
+        with open(os.path.join(self.box.home, "KILL"), "w", encoding="utf-8") as f:
+            f.write("test")
+        self.assertEqual(self.call(proxy, "get_issue"), "HS-000")
+
+    def test_code_mode_only_reads_and_has_limits(self) -> None:
+        pins = pins_for(["get_issue", "create_issue_note"])
+        server = self.ctx.policy["mcp"]["servers"]["gitlab"]
+        self.ctx.policy["code_mode"] = {"max_calls": 2, "max_seconds": 60}
+
+        def script():  # type: ignore[no-untyped-def]
+            proxy = Proxy(self.ctx, "gitlab", pins, ask_as="allow", code_mode=True)
+            list_tools(proxy)
+            return proxy
+
+        self.assertEqual(self.call(script(), "get_issue"), "HS-302")  # nobody confirmed a read-only key
+        server["read_only_key"] = True
+        proxy = script()
+        self.assertEqual(self.call(proxy, "create_issue_note"), "HS-302")  # "ask" is closed, whatever --ask-as says
+        self.assertEqual([self.call(proxy, "get_issue") for _ in range(3)], ["", "", "HS-302"])
+        proxy = script()
+        proxy.started -= 61
+        self.assertEqual(self.call(proxy, "get_issue"), "HS-302")
+        del self.ctx.policy["code_mode"]
+        self.assertEqual(self.call(script(), "get_issue"), "HS-302")  # no limits set: closed
 
     def test_ask_as_deny(self) -> None:
         proxy = Proxy(self.ctx, "gitlab", None, ask_as="deny")
@@ -87,13 +137,14 @@ class ProxyEndToEndTest(unittest.TestCase):
                 {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "get_issue",
                                                                                "arguments": {"issue_iid": 1}}},
             ]
-            stdin = "".join(json.dumps(m) + "\n" for m in messages)
             env = dict(os.environ, PYTHONPATH=GUARD_DIR)
-            proc = subprocess.run(cmd, input=stdin.encode(), capture_output=True, timeout=60, env=env, cwd=box.project)
+            proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env, cwd=box.project)
             replies = {}
-            for line in proc.stdout.decode().splitlines():
-                msg = json.loads(line)
-                replies[msg.get("id")] = msg
+            for m in messages:  # a client waits for the list before it calls a tool
+                proc.stdin.write((json.dumps(m) + "\n").encode())
+                proc.stdin.flush()
+                replies[m["id"]] = json.loads(proc.stdout.readline().decode())
+            proc.communicate(timeout=60)
             self.assertEqual([t["name"] for t in replies[2]["result"]["tools"]], ["get_issue"])
             self.assertTrue(replies[3]["result"]["isError"])
             body = json.dumps(replies[4])

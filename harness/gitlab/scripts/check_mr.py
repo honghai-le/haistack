@@ -71,6 +71,7 @@ DEFAULT_GROUPS = {
                 ".kiro/**", "AGENTS.md", "CLAUDE.md", ".ai-policy.json", ".mcp.json"],
     "tests": ["**/test/**", "**/tests/**", "**/__tests__/**", "**/*_test.*", "**/*.test.*", "**/*.spec.*",
               "**/test_*.py", "**/fixtures/**"],
+    "migrations": ["**/migrations/**", "**/migrate/**", "**/db/**", "**/*.sql"],
 }
 
 # Added lines that weaken a check (HS-404). Markdown is not checked.
@@ -87,6 +88,21 @@ WEAKENING: List[Tuple[str, "re.Pattern[str]"]] = [(d, re.compile(p)) for d, p in
     ("test run passes with no tests", r"--passWithNoTests|--no-tests=pass"),
     ("hooks or checks bypassed", r"--no-verify\b|SKIP_TESTS?\s*=\s*(?:1|true)|-DskipTests\b|-Dmaven\.test\.skip"),
 ]]
+# Statements that delete data (HS-604): SQL, and the calls of common migration tools.
+DESTROYS = re.compile(r"""(?ix)
+    \bdrop\s+(?:table|column|schema|database)\b
+  | \balter\s+table\b [^;]*? \bdrop\s+(?!constraint\b|index\b|default\b|not\b|identity\b|expression\b|primary\b|foreign\b|check\b|key\b)
+  | \btruncate\s+(?:table\s+|only\s+)*["'`\[]?\w
+  | \bdelete\s+from\s+["'`\[]?[\w.]+["'`\]]?\s*(?:;|["'`)]|\Z)
+  | \b(?:drop_?(?:table|column|schema|database|collection)(?:s|ifexists)?|remove_?(?:column|field|reference)s?|delete_?model)\b""")
+# The part of a migration that takes it back may drop what the first part made.
+UNDO_FILE = re.compile(r"(?i)(?:^|[/._-])(?:down|undo|revert|rollback)(?:[/._-]|$)|(?:^|/)U\d[^/]*__")
+UNDO_PART = re.compile(r"""(?ix)^\s*(?: --\s*(?:\+\w+\s+|migrate:|//@)?(?:down|undo|rollback)\b
+  | (?:(?:module\.)?exports\.|(?:export|async|function|const|public|protected|private|override|static|void|def|self\.)\s*)*(?:down|downgrade)\s*[(=:]
+  | def\s+down\s*$)""")
+DO_PART = re.compile(r"""(?ix)^\s*(?: --\s*(?:\+\w+\s+|migrate:)?up\b
+  | (?:(?:module\.)?exports\.|(?:export|async|function|const|public|protected|private|override|static|void|def|self\.)\s*)*(?:up|upgrade|change)\s*[(=:]
+  | def\s+(?:up|change)\s*$)""")
 COVERAGE = re.compile(
     r"""(?ix)(--cov-fail-under[=\s]|fail[_-]under\s*=\s*|minimum[_-]?coverage\s*[:=]?\s*|coverage_?threshold\s*[:=]?\s*
     |["']?(?:branches|functions|lines|statements)["']?\s*:\s*)(\d+(?:\.\d+)?)""")
@@ -271,6 +287,12 @@ def check_change(ch: Change, groups: Dict[str, List[str]], max_lines: int,
                 out.append(Finding("HS-404", "block", "coverage gate lowered or removed in %s: %s%s -> %s"
                                    % (path, key, old, "removed" if new is None else new)))
 
+    for path, lines in sorted(ch.added.items()):
+        if matches(path, groups["migrations"]) and not matches(path, tests) and not matches(path, DOC_FILES):
+            for what in deletes_data(path, lines):
+                out.append(Finding("HS-604", "block", "a migration deletes data in %s: %s. Say what is lost and how to get it "
+                                   "back; a person decides" % (path, what)))
+
     size = sum(n for p, n in ch.counts.items() if not matches(p, GENERATED))
     if size > max_lines:
         out.append(Finding("HS-405", "warn", "%d changed lines (limit about %d). Consider splitting the MR."
@@ -291,6 +313,19 @@ def check_change(ch: Change, groups: Dict[str, List[str]], max_lines: int,
                 out.append(Finding("HS-203", "warn", "text that addresses AI tools in %s (%s): %s"
                                    % (path, f.kind, neutralize(f.snippet))))
     return dedupe(out)
+
+
+def deletes_data(path: str, lines: Sequence[str]) -> List[str]:
+    """What the added lines of a migration delete, without the part that takes the migration back."""
+    if UNDO_FILE.search(path):
+        return []
+    kept, undo = [], False
+    for line in lines:
+        if UNDO_PART.search(line) or DO_PART.search(line):
+            undo = not DO_PART.search(line)
+        if not undo:
+            kept.append(line)
+    return sorted({" ".join(m.group(0).split())[:120] for m in DESTROYS.finditer("\n".join(kept))})
 
 
 def dedupe(findings: List[Finding]) -> List[Finding]:

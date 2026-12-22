@@ -1,5 +1,8 @@
 # Alerting and the kill switch
 
+This page is about the AWS add-on. Without it there are no alarms: the guard still blocks, writes its log and has a kill switch
+on each machine ([guard](../guard/README.md#circuit-breaker-and-kill-switch)).
+
 ```mermaid
 flowchart LR
   G[guard events<br/>/haistack/guard] --> A[CloudWatch alarms]

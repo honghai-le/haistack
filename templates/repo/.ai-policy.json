@@ -17,6 +17,12 @@
     "knowledge"
   ],
   "taint_mode": "on_detection",
+  "sandbox": {
+    "image": "registry.example.com/your-group/build:1",
+    "database": "",
+    "prepare": [],
+    "minutes": 15
+  },
   "owners": {
     "service": "@your-group/service-owners",
     "harness": "@your-group/haistack-owners"

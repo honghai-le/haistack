@@ -15,8 +15,10 @@ When in doubt, choose the higher level. Turning the kill switch on is cheap and 
 
 ## 1. Contain (minutes)
 
-- **All AI, everywhere:** `scripts/aws/kill-switch.sh on --reason "..." --incident ID`
+- **All AI, everywhere, with the AWS add-on:** `scripts/aws/kill-switch.sh on --reason "..." --incident ID`
   (operator role). This stops every Bedrock model call.
+- **All AI, everywhere, without it:** put the file `KILL` into the haistack system folder of every machine with your device management tool,
+  and block the AI service accounts in GitLab.
 - **One machine or runner:** `sudo haistack-guard kill-switch on --system --reason "..."`. On a
   runner, also pause it in GitLab so it takes no new jobs.
 - **A GitLab account or token involved:** block the AI service account or revoke its token in
@@ -38,7 +40,7 @@ Do not "clean up" first. Collect links and ids:
 
 ## 3. Find the cause
 
-Answer these questions in the incident ticket:
+Answer these questions in the incident issue:
 
 1. Which text did the agent read before it acted? (MCP results, issue and MR text, files, web)
 2. Which layer should have stopped it, and why did it not? (guardrail, guard policy, MCP proxy,

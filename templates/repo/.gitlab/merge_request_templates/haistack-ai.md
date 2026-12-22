@@ -26,7 +26,7 @@ Closes #<!-- issue number -->
 
 - **New dependencies (HS-305):** <!-- none, or package@version and why -->
 - **Infrastructure (HS-304):** <!-- none, or what changes; the cdk diff job shows the details -->
-- **Migrations (HS-603):** <!-- none, or owner and backout step -->
+- **Migrations (HS-603, HS-604):** <!-- none, or owner, backout step, tested in the sandbox, and any data that is deleted -->
 
 ## Not checked
 

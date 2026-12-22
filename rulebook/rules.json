@@ -119,7 +119,7 @@
       "title": "No unapproved network access",
       "level": "block",
       "enforced_by": ["guard", "sandbox"],
-      "agent": "Do not use curl, wget, ssh or similar tools, and do not fetch URLs outside the allowlist. Do not add package registries or git remotes."
+      "agent": "Do not use curl, wget, ssh or similar tools, and do not fetch URLs outside the allowlist. Do not add package registries or git remotes. Do not start containers yourself: `haistack-sandbox -- COMMAND` runs a command in a container that has no network and no keys."
     },
     {
       "id": "HS-201",
@@ -182,6 +182,13 @@
       "agent": "Add a new dependency only when the task needs it. Check that the package exists in the internal registry, pin the version, and list it in the MR description with the reason.",
       "review": "Flag new dependencies that are not pinned, come from an unknown registry, look unmaintained or are not explained in the MR description. Check that each package name is real and spelled right (typosquatting).",
       "review_group": "deps"
+    },
+    {
+      "id": "HS-306",
+      "title": "Only the throwaway test database",
+      "level": "block",
+      "enforced_by": ["guard", "sandbox"],
+      "agent": "Use only the test database that `haistack-sandbox -- COMMAND` starts. It is new for each run and holds seed data. Never connect to another database, and never ask for its password. You write migrations. The pipeline runs them on staging and production, after a person approves the release."
     },
     {
       "id": "HS-401",
@@ -277,6 +284,15 @@
       "enforced_by": ["duo-review"],
       "agent": "A database migration needs a named human owner, must work with the previous version of the code, and needs a backout step.",
       "review": "Flag database migrations that are not backward compatible or have no down or backout step.",
+      "review_group": "migrations"
+    },
+    {
+      "id": "HS-604",
+      "title": "No migration that deletes data without a person's decision",
+      "level": "block",
+      "enforced_by": ["ci", "duo-review"],
+      "agent": "Do not drop or truncate a table, a column, a schema or a database in a migration. When the change needs it, say so in the spec and in the MR: what is lost, and how to get it back. A person who did not write the MR accepts it with an override label.",
+      "review": "Flag migrations that delete data (drop, truncate, delete without a condition) or that rewrite a column so that old values are lost.",
       "review_group": "migrations"
     },
     {

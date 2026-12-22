@@ -2,7 +2,7 @@
 """Connect any MCP server to haistack, read-only, or take one out.
 
     python3 tools/add_mcp.py logs https://mcp.example.com/logs
-    python3 tools/add_mcp.py tickets /opt/haistack/mcp/bin/tickets-mcp --read-only
+    python3 tools/add_mcp.py docs /opt/haistack/mcp/bin/docs-mcp --read-only
     python3 tools/add_mcp.py --remove code
 
 It changes the four files that must agree: the guard policy, the Claude Code and Kiro
@@ -11,7 +11,9 @@ settings, and the template of .ai-policy.json. A new server starts with these ru
 - the agent may call tools whose names say they read (get, list, search, find, read, describe);
 - a person confirms "query" tools, because a query language can often write too, and every
   call that names production;
-- every other tool is denied, and so is every tool until a person has reviewed and pinned it.
+- every other tool is denied, and so is every tool until a person has reviewed and pinned it;
+- scripts may not use the server (code mode) until a person checked that its key can only read,
+  and set "read_only_key" to true.
 
 Change the rules of one server in harness/policy/guard-policy.json, under mcp.servers.
 Run this in your copy of the repository, before the rollout, and merge the result like any
@@ -54,6 +56,7 @@ def read_only_policy(name: str) -> Dict[str, Any]:
     return {
         "description": "%s. Read only." % name,
         "untrusted_output": True,
+        "read_only_key": False,
         # Names that match "allow" but also change something, such as get_or_create_user.
         "deny": ["*create*", "*update*", "*delete*", "*write*"],
         "ask": ["query*"],
