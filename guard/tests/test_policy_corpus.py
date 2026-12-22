@@ -4,7 +4,7 @@ import unittest
 from haistack_guard.normalize import normalize
 from haistack_guard.policy import evaluate
 
-from .helpers import Sandbox, fill, load_corpus
+from .helpers import REPO, Sandbox, fill, load_corpus
 
 
 class CorpusTest(unittest.TestCase):
@@ -59,6 +59,19 @@ class CorpusTest(unittest.TestCase):
         for case in free:
             with self.subTest(case=case):
                 self.assertEqual(self._decide(case, tainted=True).decision, "allow")
+
+    def test_our_gitlab_templates_can_be_posted(self) -> None:
+        """The guard must not block the text that the skills tell an agent to post."""
+        folder = os.path.join(REPO, "templates", "repo", ".gitlab")
+        paths = [os.path.join(folder, kind, name) for kind in ("issue_templates", "merge_request_templates")
+                 for name in sorted(os.listdir(os.path.join(folder, kind)))]
+        self.assertTrue(paths)
+        for path in paths:
+            with self.subTest(os.path.basename(path)):
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+                d = self._decide({"tool": "mcp__gitlab__create_issue", "input": {"title": "x", "description": text}})
+                self.assertEqual((d.decision, d.rule_id), ("ask", "HS-302"), d.reason)
 
     def test_taint_never_relaxes_a_deny(self) -> None:
         d = self._decide({"tool": "Bash", "input": {"command": "cat .env"}}, tainted=True)

@@ -4,9 +4,9 @@ inclusion: manual
 
 <!-- Generated from plugins/haistack/skills/release/SKILL.md by tools/render.py. Do not edit by hand. -->
 
-Use this steering with `#haistack-release` in Kiro chat. haistack stage 6. Prepare release notes, a risk summary, the cdk diff summary, post-deploy checks and a rollback plan, so a human can approve the deployment in a GitLab protected environment (gate G6).
+Use this steering with `#haistack-release` in Kiro chat. haistack stage 7. Prepare release notes, a risk summary, the cdk diff summary, post-deploy checks and a rollback plan, so a human can approve the deployment in a GitLab protected environment (gate G7).
 
-# Release (stage 6, gate G6)
+# Release (stage 7, gate G7)
 
 Goal: a release packet that lets an approver say yes or no to a deployment with confidence. The deployment itself is a manual GitLab job in a protected environment. Only a human approver can run it. You never deploy (HS-304, HS-601).
 

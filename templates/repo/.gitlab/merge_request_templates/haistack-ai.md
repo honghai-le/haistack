@@ -11,6 +11,11 @@ Closes #<!-- issue number -->
 | AC-1 | `<test file and name>` | <!-- pass / fail --> |
 | AC-2 | `<test file and name>` | |
 
+## Design
+
+- **Approved design:** <!-- link to the design comment or file, or "no design review: small bug" -->
+- **Differences from the design:** <!-- none, or what and why. A real difference goes back to design review (HS-005). -->
+
 ## Verify
 
 `./scripts/verify.sh`: <!-- the real result, for example "pass" or "fail: 2 lint errors in src/x.ts" -->
@@ -44,6 +49,6 @@ Closes #<!-- issue number -->
 <!--
 Write every line as text: a line that starts with a slash runs as a GitLab quick action.
 Reviewers: GitLab Duo review comments start with the haistack rule id.
-To accept a blocking haistack CI finding, a reviewer who is not the MR author adds the label
-haistack-override-<rule id>. GitLab records who added it.
+To accept a blocking haistack CI finding, a reviewer who is not the MR author adds the override
+label of that rule. GitLab records who added it.
 -->

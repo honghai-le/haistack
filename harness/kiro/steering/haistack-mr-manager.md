@@ -4,9 +4,9 @@ inclusion: manual
 
 <!-- Generated from plugins/haistack/skills/mr-manager/SKILL.md by tools/render.py. Do not edit by hand. -->
 
-Use this steering with `#haistack-mr-manager` in Kiro chat. haistack stage 5. Prepare a merge-readiness packet for one MR, or a triage list of open AI-assisted MRs, so a code owner can review and merge (gate G5). Never approves or merges.
+Use this steering with `#haistack-mr-manager` in Kiro chat. haistack stage 6. Prepare a merge-readiness packet for one MR, or a triage list of open AI-assisted MRs, so a code owner can review and merge (gate G6). Never approves or merges.
 
-# Merge request manager (stage 5, gate G5)
+# Merge request manager (stage 6, gate G6)
 
 Goal: help the human reviewer spend their time on what matters. GitLab Duo reviews the code; you collect the state of the MR and point at the risks.
 
@@ -14,7 +14,8 @@ Goal: help the human reviewer spend their time on what matters. GitLab Duo revie
 
 1. **Collect the facts** with the GitLab MCP: description, linked issue, labels, diff size, pipeline and job results, approvals still needed, open threads, Duo review comments, and the `cdk diff` artifact if there is one.
 2. **Check the haistack rules** for AI-assisted MRs:
-   - links an issue that has `haistack::spec-approved` (HS-004);
+   - links an issue (HS-004) whose spec and design people approved; the `haistack-mr-checks` job names them (HS-005);
+   - the code matches the approved design: no new service, API, data store or permission that the design does not name (HS-005);
    - has a decision packet and an AC-to-test map (HS-002, HS-402);
    - under about 400 changed lines, one purpose (HS-405);
    - no harness files changed, or a harness owner is a reviewer (HS-003);

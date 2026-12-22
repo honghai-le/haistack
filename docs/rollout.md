@@ -12,6 +12,8 @@ by the harness owners and security, written down.
 - Run the guard test suite on your runner image, and the Kiro hook test from
   `harness/kiro/README.md` with your Kiro version.
 - Pin your MCP servers (`haistack-guard mcp-pin`) and review the tool lists.
+- Put the label names of your GitLab board into haistack ([board.md](board.md)), before anything is
+  installed: the guard policy and the CI checks are built from them.
 
 Exit: every check above passes, and the incident drill (`docs/incident-response.md`) takes less
 than 15 minutes.
@@ -31,8 +33,8 @@ Exit: false positives fall week over week; no SEV1 or SEV2; the team wants to co
 ## Phase 2: pilot (1 to 3 months, two or three teams)
 
 - Add the security policies (pipeline execution policy, approval policy) to the group.
-- Turn on the full lifecycle: intake in GitLab, specs in Kiro, build in Claude Code, Duo review,
-  release through the pipeline with `cdk diff` and manual deploy.
+- Turn on the full lifecycle: intake in GitLab, specs and designs in Kiro, design reviews by people,
+  build in Claude Code, Duo review, release through the pipeline with `cdk diff` and manual deploy.
 - Hold the lab review every two weeks. Expect most changes to be guard policy tuning, skill text
   and knowledge pages.
 - Measure: lead time from accepted issue to merge, change failure rate of AI MRs vs others,

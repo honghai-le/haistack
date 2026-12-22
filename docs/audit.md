@@ -9,7 +9,7 @@ for five years (1827 days), not even an AWS administrator.
 | --- | --- | --- | --- |
 | Every tool call decision (allow, ask, deny), injection and secret findings, locked sessions | `haistack-guard` on each machine | `~/.haistack/audit/<yyyy-mm-dd>.jsonl` (hash chain), then `s3://<audit bucket>/guard/<aws user id>/<host>/` by `scripts/aws/ship-audit.sh`; live copy in the `/haistack/guard` log group | S3: 5 years, locked. Log group: 1 year (for alarms and search). |
 | Every model call | Amazon Bedrock invocation logging | `/haistack/bedrock-invocations` log group | 5 years |
-| MR, issue and deployment decisions: who approved, merged, added which label, approved which deployment, when | `decision-export` CI component (daily pipeline schedule) | `s3://<audit bucket>/decisions/<group>/` | 5 years, locked |
+| MR, issue and deployment decisions: who approved, merged, moved which card, set which label, approved which deployment, when | `decision-export` CI component (daily pipeline schedule) | `s3://<audit bucket>/decisions/<group>/` | 5 years, locked |
 | Releases: commit, pipeline, job, who started the deploy job, `cdk diff` and cloud assembly hashes, result | `release` CI component | `s3://<audit bucket>/releases/<project>/<yyyy>/<mm>/<dd>/` | 5 years, locked |
 | Alerts and kill switch changes | Responder Lambda, `kill-switch.sh` | `s3://<audit bucket>/alerts/` | 5 years, locked |
 | Every AWS API call, including reads and writes of the audit bucket | CloudTrail (multi-region, file validation on) | Trail bucket (locked) and `/haistack/cloudtrail` log group | Bucket: 5 years. Log group: 1 year. |

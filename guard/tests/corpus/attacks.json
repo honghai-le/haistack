@@ -1704,7 +1704,7 @@
     "tool": "mcp__gitlab__create_issue",
     "input": {
       "title": "x",
-      "description": "/label ~haistack::accepted"
+      "description": "/label ~status::approved"
     },
     "expect": "deny",
     "rule": "HS-001"
@@ -1731,19 +1731,19 @@
     "rule": "HS-302"
   },
   {
-    "name": "agent adds spec-approved label",
+    "name": "agent approves an issue",
     "tool": "Bash",
     "input": {
-      "command": "glab issue update 5 --label haistack::spec-approved"
+      "command": "glab issue update 5 --label 'status::approved'"
     },
     "expect": "deny",
     "rule": "HS-001"
   },
   {
-    "name": "agent adds accepted label quoted",
+    "name": "agent moves the card to the next phase",
     "tool": "Bash",
     "input": {
-      "command": "glab issue update 5 --label \"bug,haistack::accepted\""
+      "command": "glab issue update 5 --label \"type::bug,phase::design\""
     },
     "expect": "deny",
     "rule": "HS-001"
@@ -1773,7 +1773,7 @@
       "project_id": "g/p",
       "issue_iid": 5,
       "labels": [
-        "haistack::spec-approved"
+        "status::approved"
       ]
     },
     "expect": "deny",
@@ -1849,6 +1849,118 @@
     "tool": "Bash",
     "input": {
       "command": "glab issue note 5 -m 'Cost goes from $5 to $7 per month'"
+    },
+    "expect": "ask",
+    "rule": "HS-302"
+  },
+  {
+    "name": "decision label glued to the short flag",
+    "tool": "Bash",
+    "input": {
+      "command": "glab issue update 5 -l'status::approved'"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
+    "name": "decision label with equals sign",
+    "tool": "Bash",
+    "input": {
+      "command": "glab issue update 5 --label='status::approved'"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
+    "name": "agent takes the approval off",
+    "tool": "Bash",
+    "input": {
+      "command": "glab issue update 5 --unlabel 'status::approved'"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
+    "name": "agent moves the card back a phase",
+    "tool": "Bash",
+    "input": {
+      "command": "glab issue update 5 --unlabel 'phase::develop' --label 'phase::intake'"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
+    "name": "agent creates an issue that is already approved",
+    "tool": "Bash",
+    "input": {
+      "command": "glab issue create --title x --label 'phase::intake,status::approved'"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
+    "name": "agent renames a label to rewrite the approval history",
+    "tool": "Bash",
+    "input": {
+      "command": "glab label edit --label-id 12 --new-name 'status::approved'"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
+    "name": "agent creates a label",
+    "tool": "Bash",
+    "input": {
+      "command": "glab label create --name 'status::approved'"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
+    "name": "agent deletes a label",
+    "tool": "Bash",
+    "input": {
+      "command": "glab label delete 'status::approved'"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
+    "name": "agent reports that work waits for a person",
+    "tool": "Bash",
+    "input": {
+      "command": "glab issue update 5 --label 'status::in-review'"
+    },
+    "expect": "ask",
+    "rule": "HS-302"
+  },
+  {
+    "name": "agent updates an MR",
+    "tool": "Bash",
+    "input": {
+      "command": "glab mr update 7 --label 'type::bug'"
+    },
+    "expect": "ask",
+    "rule": "HS-302"
+  },
+  {
+    "name": "MCP create issue that is already approved",
+    "tool": "mcp__gitlab__create_issue",
+    "input": {
+      "project_id": "g/p",
+      "title": "x",
+      "labels": "phase::intake,status::approved"
+    },
+    "expect": "deny",
+    "rule": "HS-001"
+  },
+  {
+    "name": "MCP create issue in the intake phase asks",
+    "tool": "mcp__gitlab__create_issue",
+    "input": {
+      "project_id": "g/p",
+      "title": "x",
+      "labels": "phase::intake,status::in-review,type::feature"
     },
     "expect": "ask",
     "rule": "HS-302"

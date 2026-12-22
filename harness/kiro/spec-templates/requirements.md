@@ -1,6 +1,6 @@
 # Requirements: <short name>
 
-- **Issue:** <link to the GitLab issue with haistack::accepted>
+- **Issue:** <link to the accepted GitLab issue>
 - **Data class:** <public | internal | confidential> (from `.ai-policy.json`)
 - **Risk:** <low | medium | high> because <reason>
 
@@ -14,6 +14,12 @@ Write each one so a test can prove it. Use "When <event>, the system shall <resp
 
 - **AC-1:** When <event>, the system shall <response>.
 - **AC-2:** When <event>, the system shall <response>.
+
+## Impact
+
+- **Touches:** <services, modules, data, teams>
+- **Size:** <small | medium | large>
+- **Design review:** <needed | not needed> because <reason> (features always need one; a tech lead decides for bugs and chores)
 
 ## Out of scope
 

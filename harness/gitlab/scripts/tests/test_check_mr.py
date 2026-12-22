@@ -39,6 +39,12 @@ def label_event(name: str, user: str, action: str = "add", when: str = "2026-01-
     return {"label": {"name": name}, "user": {"username": user}, "action": action, "created_at": when}
 
 
+def approved_issue(design_by: Optional[str] = "architect") -> List[Dict[str, Any]]:
+    steps = [("po", "phase::intake"), ("po", "status::approved"), ("po", "phase::analyze"), ("lead", "status::approved"),
+             ("lead", "phase::design")] + ([(design_by, "status::approved")] if design_by else []) + [("dev", "phase::develop")]
+    return [label_event(name, who, when="2026-01-01T00:0%d:00Z" % i) for i, (who, name) in enumerate(steps)]
+
+
 class Repo:
     def __init__(self) -> None:
         self.dir = tempfile.mkdtemp(prefix="haistack-mr-")
@@ -95,13 +101,12 @@ class CheckMrTest(unittest.TestCase):
                 "CI_MERGE_REQUEST_SOURCE_BRANCH_NAME": branch}
 
     def api(self, mr_labels: Optional[List[str]] = None, description: str = GOOD_DESCRIPTION,
-            spec_by: str = "lead", mr_events: Optional[List[Dict[str, Any]]] = None) -> FakeApi:
+            design_by: Optional[str] = "architect", mr_events: Optional[List[Dict[str, Any]]] = None) -> FakeApi:
         return FakeApi({
             "projects/42/merge_requests/7": {"description": description, "author": {"username": "dev"},
                                              "labels": mr_labels if mr_labels is not None else ["haistack::ai-assisted"]},
-            "projects/group%2Fapp/issues/5": {"labels": ["haistack::accepted", "haistack::spec-approved"]},
-            "projects/group%2Fapp/issues/5/resource_label_events?per_page=100": [
-                label_event("haistack::spec-approved", spec_by)],
+            "projects/group%2Fapp/issues/5": {"labels": ["phase::develop", "status::in-progress", "type::feature"]},
+            "projects/group%2Fapp/issues/5/resource_label_events?per_page=100": approved_issue(design_by),
             "projects/42/merge_requests/7/resource_label_events?per_page=100": mr_events or [],
         })
 
@@ -134,7 +139,8 @@ class CheckMrTest(unittest.TestCase):
         self.good_change()
         code, report, out = self.run_checks(self.env(), args(), self.api())
         self.assertEqual(code, check_mr.EXIT_OK, out)
-        self.assertIn("spec approved: group/app#5 by @lead", report["notes"])
+        self.assertIn("group/app#5: G1 issue accepted by @po, G2 spec approved by @lead, G3 design approved by @architect",
+                      report["notes"])
 
     def test_trailer_alone_marks_ai_work(self) -> None:
         self.repo.git("switch", "-q", "-c", "feature/y")
@@ -154,13 +160,30 @@ class CheckMrTest(unittest.TestCase):
         self.assertEqual(code, check_mr.EXIT_BLOCK)
         self.assertIn("HS-004", self.rules(report))
 
-    def test_spec_label_added_by_ai_account_blocks(self) -> None:
+    def test_design_not_approved_by_a_second_person_blocks(self) -> None:
         self.good_change()
-        code, report, _ = self.run_checks(self.env(), args(), self.api(spec_by="ai-bot"))
-        self.assertEqual(code, check_mr.EXIT_BLOCK)
-        self.assertIn("HS-004", self.rules(report))
+        for who in (None, "ai-bot", "dev"):  # dev is the MR author
+            code, report, out = self.run_checks(self.env(), args(), self.api(design_by=who))
+            self.assertEqual(code, check_mr.EXIT_BLOCK, who)
+            self.assertEqual(self.rules(report), ["HS-005"])
+            self.assertIn("group/app#5 G3 design approved:", out)
 
-    def test_spec_check_without_token(self) -> None:
+    def test_unreadable_issue_blocks(self) -> None:
+        self.good_change()
+        api = self.api()
+        del api.routes["projects/group%2Fapp/issues/5"]
+        code, report, _ = self.run_checks(self.env(), args(), api)
+        self.assertEqual((code, self.rules(report)), (check_mr.EXIT_BLOCK, ["HS-005"]))
+
+    def test_missing_design_can_be_overridden_by_a_reviewer(self) -> None:
+        self.good_change()
+        labels = ["haistack::ai-assisted", "haistack-override-HS-005"]
+        api = self.api(design_by=None, mr_labels=labels, mr_events=[label_event("haistack-override-HS-005", "reviewer")])
+        code, _, out = self.run_checks(self.env(), args(), api)
+        self.assertEqual(code, check_mr.EXIT_OK, out)
+        self.assertIn("OVERRIDDEN by @reviewer HS-005", " ".join(out.split()))
+
+    def test_issue_check_without_token(self) -> None:
         self.good_change()
         code, report, _ = self.run_checks(self.env(), args())
         self.assertEqual(code, check_mr.EXIT_BLOCK)
@@ -299,6 +322,24 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(api.get("projects/1/things?per_page=100"), [1, 2])
         self.assertEqual([m for m, _, _ in seen], ["GET", "GET"])
         self.assertTrue(all(t == "tok" for _, _, t in seen))
+
+    def test_api_never_returns_a_cut_off_list(self) -> None:
+        """Many label events must not hide the one that cancels an approval."""
+        class Resp:
+            headers = {"X-Next-Page": "2"}
+
+            def __enter__(self) -> "Resp":
+                return self
+
+            def __exit__(self, *exc: Any) -> None:
+                return None
+
+            def read(self) -> bytes:
+                return b"[1]"
+
+        api = check_mr.Api("https://gitlab.example.com/api/v4", "t", opener=lambda req: Resp())
+        with self.assertRaisesRegex(RuntimeError, "more than"):
+            api.get("projects/1/issues/5/resource_label_events?per_page=100")
 
 
 if __name__ == "__main__":

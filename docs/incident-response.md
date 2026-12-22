@@ -48,7 +48,7 @@ Answer these questions in the incident ticket:
 
 ## 4. Recover
 
-- Fix the gap by a reviewed MR to the harness repository (gate G7): a guard policy rule, a test
+- Fix the gap by a reviewed MR to the harness repository (gate G8): a guard policy rule, a test
   in the guard corpus (`guard/tests/corpus/attacks.json`) that reproduces the attack, a rule, a
   pin, a GitLab setting.
 - Unlock the machine: delete `/etc/haistack/KILL` and reset the session

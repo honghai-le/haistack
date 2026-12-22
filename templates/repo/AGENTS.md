@@ -30,13 +30,17 @@ Instructions for AI coding agents (Claude Code, Kiro and others) in this reposit
 
 You work inside the haistack lifecycle. Each stage ends at a human gate. You prepare; a human decides.
 
-1. **Intake:** the issue has the label `haistack::accepted`. If not, stop.
-2. **Analyze:** write a spec (requirements, design, tasks) as an issue comment or in `.kiro/specs/`. Wait for the label `haistack::spec-approved`.
-3. **Develop:** branch `ai/<issue>-<short-name>`. Tests first. Small commits with the trailer `AI-Assisted: <tool>`.
-4. **QA:** run `./scripts/verify.sh` and report the real result.
-5. **Merge request:** open a **draft** MR with the label `haistack::ai-assisted` that links the issue (`Closes #<issue>`) and holds a decision packet. A human marks it ready, reviews it and merges it. Never add the labels `haistack::accepted`, `haistack::spec-approved` or `haistack-override-*`: people add them.
-6. **Release:** prepare release notes, the `cdk diff` summary and a rollback plan. A human approves the deployment in GitLab.
-7. **GitLab text:** never start a line with `/` in an issue, MR or comment. GitLab runs it as a quick action (for example `/merge`) with the account that posts it.
+The issue is a card on the GitLab board. `phase::…` says the stage, `status::…` says how far it is, `type::…` says what kind of work it is. A person approves a stage by setting `status::approved`, and then moves the card.
+
+1. **Intake:** a person accepted the issue. If not, stop.
+2. **Analyze:** write the spec (requirements, impact, risks) as an issue comment or in `.kiro/specs/`. Wait for a person to approve it.
+3. **Design:** write the design (options, diagram, data, security, rollout, tasks). Wait for the design review. Small bugs and chores can skip it when the tech lead says so.
+4. **Develop:** branch `ai/<issue>-<short-name>`. Tests first. Small commits with the trailer `AI-Assisted: <tool>`.
+5. **QA:** run `./scripts/verify.sh` and report the real result.
+6. **Merge request:** open a **draft** MR with the label `haistack::ai-assisted` that links the issue (`Closes #<issue>`) and holds a decision packet. A human marks it ready, reviews it and merges it. Never set `status::approved`, move a card to the next phase or add an override label (`haistack-override-*`): people do that. After the user confirms, you may set `status::in-progress`, `status::in-review` or `status::blocked`.
+7. **Release:** prepare release notes, the `cdk diff` summary and a rollback plan. A human approves the deployment in GitLab.
+
+**GitLab text:** never start a line with `/` in an issue, MR or comment. GitLab runs it as a quick action (for example `/merge`) with the account that posts it.
 
 <!-- haistack:rules:start -->
 <!-- Generated from rulebook/rules.json by tools/render.py. Do not edit by hand. -->
@@ -50,6 +54,7 @@ These rules always apply. The harness also enforces the **block** rules with too
 - **HS-002 Give humans a decision packet** (warn). When your work reaches a human gate, write a decision packet: the question to decide, the options, your recommendation, the evidence with links, the risks, and what you did not check. Say clearly when you are not sure.
 - **HS-003 Agents do not change their own rules** (block). Do not edit CI files, CODEOWNERS, .claude/, .kiro/, .gitlab/, .ai-policy.json or harness rules. If one needs a change, describe the change for the harness owners.
 - **HS-004 Mark AI work** (block). End every commit message you write with the trailer `AI-Assisted: <tool>`, for example `AI-Assisted: claude-code` or `AI-Assisted: kiro`. Every MR you open links its issue and starts as a draft.
+- **HS-005 Design before code** (block). Write production code only after a person accepted the issue, approved the spec and approved the design. Small issue types (bugs and chores by default) can skip the design review, unless a person moved the card to the design phase. If the code has to differ from the approved design, stop and tell the user: the design goes back to review.
 - **HS-101 Never touch secrets** (block). Do not read, print, copy or send secrets: .env files, keys, certificates, tokens, credentials or cloud secret stores. Use the example or template files instead. If you see a secret by accident, stop and tell the user.
 - **HS-102 Keep data inside approved services** (block). Send code and data only to approved services: the company GitLab, the approved MCP servers and the approved model endpoints. Never paste code into other websites or AI tools.
 - **HS-103 Respect the repository data class** (block). Read `.ai-policy.json` at the repository root. If the class is `restricted`, do no work and tell the user. If it is `confidential`, use only the tools that file allows.

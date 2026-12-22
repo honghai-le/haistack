@@ -648,5 +648,23 @@
   "input": {
    "command": "$msg = @'\nIt's a multi-line note.\n'@\nWrite-Output $msg"
   }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "glab issue list --label phase::design,status::approved"
+  }
+ },
+ {
+  "tool": "Bash",
+  "input": {
+   "command": "glab label list"
+  }
+ },
+ {
+  "tool": "mcp__gitlab__list_issues",
+  "input": {
+   "labels": "status::approved"
+  }
  }
 ]

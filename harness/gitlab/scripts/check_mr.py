@@ -5,7 +5,10 @@ The checks are deterministic. They do not ask a model anything.
 
     python3 check_mr.py [--issue-check required|warn|off] [--max-lines 400]
                         [--registry npm.example.com] [--ai-account ai-bot]
-                        [--report haistack-mr-report.json]
+                        [--labels labels.json] [--report haistack-mr-report.json]
+
+The linked issue must show that people accepted it, approved its spec and approved
+its design (HS-005). board.py reads that from the label events of the issue.
 
 Exit codes: 0 pass, 1 a blocking rule failed, 3 only warnings (the CI job
 uses ``allow_failure: exit_codes: [3]`` so warnings show without blocking).
@@ -40,10 +43,13 @@ except ImportError:  # running from a checkout of the haistack repository
 from haistack_guard.globmatch import glob_match  # noqa: E402
 from haistack_guard.injection import neutralize, scan_text  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import board  # noqa: E402
+
 EXIT_OK, EXIT_BLOCK, EXIT_WARN = 0, 1, 3
+MAX_PAGES = 50
 AI_LABEL = "haistack::ai-assisted"
-SPEC_LABEL = "haistack::spec-approved"
-OVERRIDE_PREFIX = "haistack-override-"
+OVERRIDE_PREFIX = board.OVERRIDE_PREFIX
 
 AI_TRAILER = re.compile(
     r"(?im)^(?:AI-Assisted:[ \t]*\S+|Co-Authored-By:.*\b(?:claude|kiro|amazon q|copilot|gitlab duo|codex|gemini|cursor)\b)")
@@ -106,7 +112,7 @@ class Api:
 
     def get(self, path: str) -> Any:
         url, items = self.base + "/" + path.lstrip("/"), None
-        for _ in range(20):
+        for _ in range(MAX_PAGES):
             req = urllib.request.Request(url, headers={"PRIVATE-TOKEN": self.token, "Accept": "application/json"})
             with self.opener(req) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
@@ -120,7 +126,8 @@ class Api:
             query = dict(urllib.parse.parse_qsl(parts.query))
             query["page"] = next_page
             url = urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(query)))
-        return items
+        # A cut-off list could hide the event that cancels an approval, so do not guess.
+        raise RuntimeError("%s has more than %d pages; a person must check it" % (path.split("?")[0], MAX_PAGES))
 
 
 def project_ref(path_or_id: str) -> str:
@@ -298,7 +305,7 @@ def check_description(description: str, truncated: bool) -> List[Finding]:
 
 
 def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Optional[Api],
-               groups: Dict[str, List[str]]) -> Tuple[int, Dict[str, Any]]:
+               groups: Dict[str, List[str]], labels_file: Optional[board.Board] = None) -> Tuple[int, Dict[str, Any]]:
     project_id = env.get("CI_PROJECT_ID", "")
     project_path = env.get("CI_PROJECT_PATH", "")
     iid = env.get("CI_MERGE_REQUEST_IID", "")
@@ -336,27 +343,28 @@ def run_checks(env: Dict[str, str], cwd: str, args: argparse.Namespace, api: Opt
     elif args.issue_check != "off":
         level = "block" if args.issue_check == "required" else "warn"
         if not api:
-            findings.append(Finding("HS-004", level, "cannot check that the issue has %s: set the CI/CD variable "
-                                    "HAISTACK_READ_API_TOKEN (read_api)" % SPEC_LABEL))
+            findings.append(Finding("HS-005", level, "cannot check who approved the linked issue: set the CI/CD "
+                                    "variable HAISTACK_READ_API_TOKEN (read_api)"))
         else:
-            approved = []
+            kanban = labels_file or board.load()
+            author = ((mr.get("author") or {}).get("username") or "")
+            approved, missing = [], []
             for proj, issue_iid in refs:
                 try:
                     issue = api.get("projects/%s/issues/%s" % (project_ref(proj), issue_iid))
                 except Exception as exc:  # noqa: BLE001 - report, do not crash
                     notes.append("could not read issue %s#%s: %s" % (proj, issue_iid, exc))
                     continue
-                if SPEC_LABEL not in (issue.get("labels") or []):
-                    continue
                 events = api.get("projects/%s/issues/%s/resource_label_events?per_page=100" % (project_ref(proj), issue_iid))
-                who = label_adder(events, SPEC_LABEL)
-                if who and who.lower() not in ai_accounts:
-                    approved.append("%s#%s by @%s" % (proj, issue_iid, who))
+                done, todo = kanban.check(events, issue.get("labels") or [], ai_accounts, author)
+                if todo:
+                    missing += ["%s#%s %s" % (proj, issue_iid, t) for t in todo]
+                else:
+                    approved.append("%s#%s: %s" % (proj, issue_iid, ", ".join(done)))
             if approved:
-                notes.append("spec approved: " + "; ".join(approved))
+                notes += approved
             else:
-                findings.append(Finding("HS-004", level, "no linked issue has the label %s added by a person "
-                                        "(not an AI account)" % SPEC_LABEL))
+                findings += [Finding("HS-005", level, m) for m in missing or ["no linked issue could be read"]]
     findings += check_change(ch, groups, args.max_lines, args.registry)
 
     overrides = [l for l in labels if l.startswith(OVERRIDE_PREFIX)]
@@ -410,6 +418,7 @@ def load_groups(rulebook: Optional[str]) -> Dict[str, List[str]]:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--rulebook", help="rules.json (default: the haistack rulebook next to this script)")
+    p.add_argument("--labels", help="labels.json (default: the haistack board labels next to the rulebook)")
     p.add_argument("--issue-check", default="required", choices=["required", "warn", "off"])
     p.add_argument("--max-lines", type=int, default=400)
     p.add_argument("--registry", action="append", default=[], help="approved package registry host (repeatable)")
@@ -423,7 +432,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     token = env.get("HAISTACK_READ_API_TOKEN", "")
     api = Api(env.get("CI_API_V4_URL", ""), token) if token and env.get("CI_API_V4_URL") else None
     try:
-        code, report = run_checks(env, args.cwd, args, api, load_groups(args.rulebook))
+        code, report = run_checks(env, args.cwd, args, api, load_groups(args.rulebook), board.load(args.labels))
     except Exception as exc:  # noqa: BLE001 - fail closed with a readable reason
         print("haistack: the MR check failed (%s: %s); failing closed" % (type(exc).__name__, exc))
         code, report = EXIT_BLOCK, {"error": "%s: %s" % (type(exc).__name__, exc)}

@@ -5,17 +5,17 @@ GitLab is where people make the decisions, so it holds the hard boundaries: prot
 | Folder | What it is |
 |---|---|
 | [`ci-components/`](ci-components) | The `verify`, `release` and `decision-export` CI components |
-| [`scripts/`](scripts) | The Python scripts the components run: `check_mr.py`, `release_record.py`, `export_decisions.py`, with tests |
+| [`scripts/`](scripts) | The Python scripts the components run: `check_mr.py`, `board.py`, `release_record.py`, `export_decisions.py`, with tests |
 | [`security-policies/`](security-policies) | A pipeline execution policy that injects the verify jobs into every pipeline, and an approval policy (Ultimate) |
 | [`setup/harden-project.sh`](setup/harden-project.sh) | Sets and checks one project's settings. A person with the Owner role runs it. |
 | [`duo/`](duo) | GitLab Duo review instructions, generated from the rulebook |
 
 ## Set up a group
 
-1. **Service account for AI work.** Create one GitLab service account (or bot user) per AI tool, for example `ai-claude-code`. AI tools push and comment with that account's token, never with a person's token. Give it the Developer role on the projects where AI works, and nothing else. Put the usernames in the `ai_accounts` input of the verify component: labels added by these accounts never count as human decisions.
+1. **Service account for AI work.** Create one GitLab service account (or bot user) per AI tool, for example `ai-claude-code`. AI tools push and comment with that account's token, never with a person's token. Give it the Developer role on the projects where AI works, and no role in the group. Put the usernames in the `ai_accounts` input of the verify component: labels added by these accounts never count as human decisions.
 2. **Component project.** Copy `ci-components/` into `your-group/haistack-ci` and tag `0.1.0`.
 3. **Security policy project.** Copy `security-policies/policy.yml` to `.gitlab/security-policies/policy.yml` in a security policy project, put `policy-ci.yml` next to it, fill in the values, and link the project to your top group. Without Ultimate, include the verify component in each project's `.gitlab-ci.yml` and protect that file with CODEOWNERS; this is weaker, because a maintainer can remove it.
-4. **Each project.** Copy [`templates/repo`](../../templates/repo) into the project, fill in `AGENTS.md`, `CODEOWNERS` and `scripts/verify.sh`, then run `setup/harden-project.sh` for it.
+4. **Each project.** Copy [`templates/repo`](../../templates/repo) into the project, fill in `AGENTS.md`, `CODEOWNERS` and `scripts/verify.sh`, then run `setup/harden-project.sh` for it. Pass `--label-group` with the group that holds your board labels, so that project members, AI accounts included, cannot rename them.
 5. **Tokens.** Add these CI/CD variables to the group:
 
    | Variable | Settings | Used by | Token |
@@ -29,15 +29,16 @@ GitLab is where people make the decisions, so it holds the hard boundaries: prot
 
 | Gate | Decision | Who | How GitLab enforces it |
 |---|---|---|---|
-| G1 intake | Accept an issue for AI work | Product owner | Label `haistack::accepted`; agents are blocked from adding it |
-| G2 spec | Approve the spec | Tech lead | Label `haistack::spec-approved`; `check_mr.py` checks who added it |
-| G3 MR ready | Mark the draft MR ready | The developer who asked for the work | Agents may only open drafts |
-| G4 QA | Accept the test evidence | Reviewer | CI jobs; overrides need `haistack-override-<rule>` from a person who is not the author |
-| G5 merge | Approve and merge | Code owners | Protected branch, code owner approval, approval policy, no approval by author or committers |
-| G6 release | Approve the deployment | Release approvers | Protected environment with approval rules; the deploy job is manual |
-| G7 harness | Change rules, CI, policies | Harness owners | CODEOWNERS, `check_mr.py` HS-003 |
+| G1 intake | Accept an issue for AI work | Product owner | `status::approved` in `phase::intake`; agents are blocked from setting it |
+| G2 spec | Approve the spec | Tech lead | `status::approved` in `phase::analyze`; `check_mr.py` checks who set it |
+| G3 design | Approve the design | Architect or tech lead, not the MR author | `status::approved` in `phase::design`; `check_mr.py` checks who set it |
+| G4 MR ready | Mark the draft MR ready | The developer who asked for the work | Agents may only open drafts |
+| G5 QA | Accept the test evidence | Reviewer | CI jobs; overrides need `haistack-override-<rule>` from a person who is not the author |
+| G6 merge | Approve and merge | Code owners | Protected branch, code owner approval, approval policy, no approval by author or committers |
+| G7 release | Approve the deployment | Release approvers | Protected environment with approval rules; the deploy job is manual |
+| G8 harness | Change rules, CI, policies | Harness owners | CODEOWNERS, `check_mr.py` HS-003 |
 
-`haistack::accepted` and `haistack::spec-approved` are scoped labels with the same key, so adding the second replaces the first: an issue is in one state at a time. Without Premium, scoped labels are ordinary labels and both can be present.
+For G1 to G3 the decision is the board label `status::approved`, set by a person while the card is in that phase. `check_mr.py` reads the label history of the linked issue ([`scripts/board.py`](scripts/board.py)), so the approval still counts after the card moves on. The rules, and how to use your own label names, are in [docs/board.md](../../docs/board.md).
 
 ## Quick actions
 

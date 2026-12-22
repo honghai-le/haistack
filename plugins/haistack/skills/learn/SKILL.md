@@ -1,10 +1,10 @@
 ---
 name: learn
-description: haistack improvement loop. When a human reports that AI-assisted work failed (rejected MR, failed pipeline, revert, incident), write a failure record with their feedback and propose a harness change with evidence, for the harness owners to decide (gate G7).
+description: haistack improvement loop. When a human reports that AI-assisted work failed (rejected MR, failed pipeline, revert, incident), write a failure record with their feedback and propose a harness change with evidence, for the harness owners to decide (gate G8).
 disable-model-invocation: true
 ---
 
-# Learn from failure (gate G7)
+# Learn from failure (gate G8)
 
 Goal: every AI failure makes the harness better, and humans decide every change to the harness.
 
@@ -16,7 +16,7 @@ A human tells you that AI-assisted work failed: an MR was rejected or reverted, 
 
 1. **Collect the facts** with links: issue, MR, pipeline, review comments, incident. Do not copy secrets, personal data or production records (HS-104, HS-502).
 2. **Write down the human's feedback in their words.** Ask them if it is missing. Their judgment is the ground truth.
-3. **Suggest a cause category** from `lab/schema/failure-record.schema.json` (for example `spec-gap`, `context-missing`, `test-gap`, `rule-missing`, `rule-too-strict`, `tool-misuse`, `injection`, `model-error`) and explain why. The human confirms or changes it.
+3. **Suggest a cause category** from `lab/schema/failure-record.schema.json` (for example `spec-gap`, `design-gap`, `context-missing`, `test-gap`, `rule-missing`, `rule-too-strict`, `tool-misuse`, `injection`, `model-error`) and explain why. The human confirms or changes it.
 4. **Propose a change** only with evidence: a rule, a steering or skill text, a guard policy entry, a test in the guard corpus, a knowledge page, or "no change". Say how you would know that the change worked.
 5. **Create the record** as a JSON file in `lab/records/<yyyy>/<yyyy-mm-dd>-<short-name>.json` in the harness repository, on a branch, with a draft MR, after the user confirms. Run `python3 lab/classify_failures.py --check` before you push.
 

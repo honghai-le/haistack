@@ -50,12 +50,16 @@ def routes() -> Dict[str, Any]:
             {"label": {"name": "haistack::ai-assisted"}, "action": "add", "user": {"username": "dev"},
              "created_at": "2026-12-01T09:00:00Z"}],
         "groups/acme/issues": [
-            {"id": 500, "iid": 5, "project_id": 42, "title": "Login abuse", "labels": ["haistack::spec-approved"],
+            {"id": 500, "iid": 5, "project_id": 42, "title": "Login abuse", "labels": ["phase::develop", "type::feature"],
              "author": {"username": "po"}},
             {"id": 501, "iid": 6, "project_id": 42, "title": "Unrelated", "labels": ["bug"], "author": {"username": "x"}}],
         "projects/42/issues/5/resource_label_events": [
-            {"label": {"name": "haistack::spec-approved"}, "action": "add", "user": {"username": "lead"},
-             "created_at": "2026-12-20T08:00:00Z"}],
+            {"label": {"name": "status::approved"}, "action": "add", "user": {"username": "lead"},
+             "created_at": "2026-12-20T08:00:00Z"},
+            {"label": {"name": "phase::develop"}, "action": "add", "user": {"username": "lead"},
+             "created_at": "2026-12-20T08:01:00Z"},
+            {"label": {"name": "team::a"}, "action": "add", "user": {"username": "lead"},
+             "created_at": "2026-12-20T08:02:00Z"}],
         "groups/acme/projects": [{"id": 42, "path_with_namespace": "acme/app"}],
         "projects/42/deployments": [{"id": 77, "iid": 3, "ref": "main", "sha": "abc", "status": "success",
                                      "environment": {"name": "production"}, "user": {"username": "lead"},
@@ -84,7 +88,7 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(mr["merged_by"], "lead")
         self.assertTrue(mr["ai_assisted"])
         labels = [r["data"]["label"] for r in records if r["type"] == "label_event"]
-        self.assertEqual(sorted(labels), ["haistack-override-HS-402", "haistack::spec-approved"])
+        self.assertCountEqual(labels, ["haistack-override-HS-402", "phase::develop", "status::approved"])
         dep = next(r["data"] for r in records if r["type"] == "deployment")
         self.assertEqual(dep["approvals"][0]["user"], "approver")
         self.assertEqual(dep["pipeline_id"], 555)

@@ -74,6 +74,15 @@
       "review_group": "general"
     },
     {
+      "id": "HS-005",
+      "title": "Design before code",
+      "level": "block",
+      "enforced_by": ["ci", "duo-review", "skills"],
+      "agent": "Write production code only after a person accepted the issue, approved the spec and approved the design. Small issue types (bugs and chores by default) can skip the design review, unless a person moved the card to the design phase. If the code has to differ from the approved design, stop and tell the user: the design goes back to review.",
+      "review": "Flag code that differs from the approved design in the linked issue: a new service, API, data store, dependency, permission or data flow that the design does not name.",
+      "review_group": "general"
+    },
+    {
       "id": "HS-101",
       "title": "Never touch secrets",
       "level": "block",

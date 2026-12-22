@@ -19,7 +19,7 @@
 
 **Risk:**
 **Data class of the repositories touched:** <!-- public / internal / confidential, from .ai-policy.json -->
-**Type:** <!-- feature / bug / chore / spike -->
+**Type:** <!-- type::feature / type::bug / type::chore / type::spike. Features and spikes need a design review. -->
 
 ## Related
 
@@ -28,7 +28,8 @@
 ---
 
 <!--
-haistack gate G1 (intake): a product owner adds the label haistack::accepted to accept this
-issue for AI-assisted work. AI tools never add that label.
+Board labels for a new issue: phase::intake, status::todo and one type label.
+haistack gate G1 (intake): a product owner checks the type and approves the issue on the board.
+AI tools never do that.
 Do not paste secrets, personal data or production records into this issue.
 -->

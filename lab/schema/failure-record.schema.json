@@ -16,7 +16,7 @@
     "date": { "description": "When the failure was found (UTC).", "type": "string", "format": "date" },
     "reported_by": { "description": "GitLab username of the human who reported the failure.", "type": "string", "minLength": 1 },
     "project": { "description": "GitLab project path.", "type": "string", "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$" },
-    "stage": { "enum": ["intake", "analyze", "develop", "qa", "merge-request", "release", "operate"] },
+    "stage": { "enum": ["intake", "analyze", "design", "develop", "qa", "merge-request", "release", "operate"] },
     "tool": { "enum": ["claude-code", "kiro", "gitlab-duo", "guard", "ci", "other"] },
     "model": { "description": "Model id, if known.", "type": "string" },
     "kind": {
@@ -41,7 +41,7 @@
     "human_feedback": { "description": "The human's judgment, in their words. This is the ground truth.", "type": "string", "minLength": 3, "maxLength": 4000 },
     "category": {
       "description": "Cause category. The AI suggests one; a human confirms it.",
-      "enum": ["spec-gap", "context-missing", "test-gap", "rule-missing", "rule-too-strict", "tool-misuse", "injection", "model-error", "human-process", "unknown"]
+      "enum": ["spec-gap", "design-gap", "context-missing", "test-gap", "rule-missing", "rule-too-strict", "tool-misuse", "injection", "model-error", "human-process", "unknown"]
     },
     "category_confirmed_by": { "description": "GitLab username of the human who confirmed the category. Required unless status is draft.", "type": "string" },
     "rule_ids": { "type": "array", "items": { "type": "string", "pattern": "^HS-[0-9]{3}$" }, "uniqueItems": true },
@@ -58,7 +58,7 @@
       }
     },
     "decision": {
-      "description": "The harness owners' decision (gate G7).",
+      "description": "The harness owners' decision (gate G8).",
       "type": "object",
       "additionalProperties": false,
       "required": ["status"],

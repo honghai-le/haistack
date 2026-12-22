@@ -1,6 +1,6 @@
 ---
 name: decision-packet
-description: The format for handing work to a human decision at a haistack gate (intake, spec, MR ready, QA, merge, release, harness change). Use it whenever work stops for a human to decide.
+description: The format for handing work to a human decision at a haistack gate (intake, spec, design, MR ready, QA, merge, release, harness change). Use it whenever work stops for a human to decide.
 ---
 
 # Decision packet
@@ -43,5 +43,7 @@ Rules for a good packet:
 - Every claim has evidence with a link. If you cannot link it, put it under **Not checked**.
 - Say "I am not sure" when you are not. Low confidence is useful information; false confidence is not.
 - Do not hide bad news. Failing tests, flaky checks and open questions go in the packet.
+- Name the decision in words ("approve the design"), not by its label. The guard blocks GitLab text that contains a label only people may set.
+- When the packet is posted, offer to set the card to `status::in-review`, so the board shows that it waits for a person. The user confirms that, or sets it.
 - Never write a line that starts with `/` (GitLab runs it as a quick action). Put commands and paths in backticks.
 - Never paste secrets, personal data or production records into a packet.

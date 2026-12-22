@@ -29,7 +29,7 @@ haistack-guard mcp-pin --server gitlab -- <command that starts the server>
 ```
 
 The command prints the pins. Review the tool list, add the pins to the pins file in the
-configuration repository by MR (gate G7), and roll the file out with the installer.
+configuration repository by MR (gate G8), and roll the file out with the installer.
 
 ## Rules for MCP servers
 
@@ -37,7 +37,7 @@ configuration repository by MR (gate G7), and roll the file out with the install
   The GitLab MCP runs as the user, so GitLab permissions apply on top of the proxy.
 - Wrap write-capable servers in read-only wrappers where you can (as for Senju).
 - Never give an MCP server production write access. Production data is read-only and scoped (HS-303).
-- A new server, a new tool or a wider permission is a harness change (G7).
+- A new server, a new tool or a wider permission is a harness change (G8).
 
 ## Senju
 

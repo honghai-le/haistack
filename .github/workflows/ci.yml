@@ -24,6 +24,8 @@ jobs:
           python-version: "3.x"
       - name: Rendered files match the rulebook
         run: python3 tools/render.py --check
+      - name: Renderer and label tool tests
+        run: python3 -m unittest discover -s tools/tests
       - name: YAML files parse
         run: |
           python3 -m pip install --quiet pyyaml

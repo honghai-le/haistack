@@ -24,7 +24,7 @@ spec:
     issue_check:
       default: required
       options: [required, warn, "off"]
-      description: Whether an AI-assisted MR must link an issue that a person labeled haistack::spec-approved.
+      description: Whether an AI-assisted MR must link an issue that people accepted, with an approved spec and design (HS-004, HS-005).
     max_lines:
       type: number
       default: 400

@@ -13,6 +13,10 @@ and the stage skills into Kiro steering, so both tools follow the same steps:
 
 * plugins/haistack/skills/<name>/SKILL.md  ->  harness/kiro/steering/haistack-<name>.md
 
+and the board labels (rulebook/labels.json) into the guard policy, so the guard blocks
+AI tools from every label that only a person may set. It also checks that every board
+label written anywhere in the repository exists in labels.json.
+
     python3 tools/render.py           write the files
     python3 tools/render.py --check   exit 1 if a file is out of date (CI)
 
@@ -25,12 +29,19 @@ import json
 import os
 import re
 import sys
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Iterator, List, Tuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "harness", "gitlab", "scripts"))
+import board  # noqa: E402
+
 RULES = os.path.join(ROOT, "rulebook", "rules.json")
+POLICY = os.path.join(ROOT, "harness", "policy", "guard-policy.json")
 SKILLS = os.path.join(ROOT, "plugins", "haistack", "skills")
 ALWAYS_SKILLS = {"decision-packet"}
+SKIP_DIRS = {".git", "node_modules", "cdk.out", "__pycache__", "dist", "build", ".venv"}
+SKIP_FILES = {"rename_labels.py"}  # its examples use names that do not exist
+TEXT_FILES = (".md", ".json", ".yml", ".yaml", ".py", ".sh", ".ts")
 START = "<!-- haistack:rules:start -->"
 END = "<!-- haistack:rules:end -->"
 LEVELS = {"block", "warn"}
@@ -211,10 +222,61 @@ def replace_block(current: str, block: str) -> str:
     return current[:start] + block + current[end + len(END):]
 
 
-def outputs(book: Dict[str, Any]) -> List[Tuple[str, str]]:
+def text_files() -> Iterator[Tuple[str, str]]:
+    for folder, dirs, names in os.walk(ROOT):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.endswith(".egg-info"))
+        for name in sorted(names):
+            if name.endswith(TEXT_FILES) and name not in SKIP_FILES:
+                path = os.path.join(folder, name)
+                with open(path, "r", encoding="utf-8") as f:
+                    yield path, f.read()
+
+
+def unknown_labels(kanban: board.Board, files: Iterator[Tuple[str, str]]) -> List[str]:
+    """Board labels in a text that labels.json does not define (a typo or a missed rename)."""
+    known = re.compile("(?:%s)(?![\\w-])" % "|".join(re.escape(n) for n in sorted(kanban.names, key=len, reverse=True)))
+    used = re.compile(r"(?<![\w:])(?:%s)[A-Za-z0-9][\w-]*" % "|".join(re.escape(s) for s in kanban.scopes))
+    out = []
+    for path, text in files:
+        for m in used.finditer(text):
+            if not known.match(text, m.start()):
+                line = text.count("\n", 0, m.start()) + 1
+                out.append("%s:%d: %s" % (os.path.relpath(path, ROOT).replace(os.sep, "/"), line, m.group(0)))
+    return out
+
+
+def render_policy(kanban: board.Board, text: str) -> str:
+    policy = json.loads(text)
+    names = ", ".join(kanban.person_only)
+    reason = ("These labels are human decisions: %s, %s*. A person sets them in GitLab, so GitLab records who "
+              "decided. You may set the other board labels after the user confirms." % (names, board.OVERRIDE_PREFIX))
+    count = 0
+
+    def walk(node: Any) -> None:
+        nonlocal count
+        if isinstance(node, dict):
+            if node.get("generated_from") == "rulebook/labels.json":
+                count += 1
+                node["args_regex" if "commands" in node else "any_string_matches"] = kanban.person_only_regex()
+                node["reason"] = reason
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(policy)
+    if count != 2:
+        raise RulebookError("guard-policy.json: expected 2 rules generated from rulebook/labels.json, found %d" % count)
+    return json.dumps(policy, indent=2) + "\n"
+
+
+def outputs(book: Dict[str, Any], kanban: board.Board) -> List[Tuple[str, str]]:
     agents_path = os.path.join(ROOT, "templates", "repo", "AGENTS.md")
     with open(agents_path, "r", encoding="utf-8") as f:
         agents = replace_block(f.read(), render_agent_block(book))
+    with open(POLICY, "r", encoding="utf-8") as f:
+        policy = render_policy(kanban, f.read())
     skills: List[Tuple[str, str]] = []
     for name in sorted(os.listdir(SKILLS)):
         skill_path = os.path.join(SKILLS, name, "SKILL.md")
@@ -223,6 +285,7 @@ def outputs(book: Dict[str, Any]) -> List[Tuple[str, str]]:
                 skills.append((os.path.join(ROOT, "harness", "kiro", "steering", "haistack-%s.md" % name),
                                render_skill_steering(name, f.read())))
     return skills + [
+        (POLICY, policy),
         (os.path.join(ROOT, "docs", "RULES.md"), render_rules_md(book)),
         (agents_path, agents),
         (os.path.join(ROOT, "harness", "kiro", "steering", "haistack-rules.md"), render_kiro_steering(book)),
@@ -237,8 +300,12 @@ def main(argv: List[str]) -> int:
     args = parser.parse_args(argv)
     try:
         book = load()
-        files = outputs(book)
-    except (RulebookError, OSError, ValueError) as exc:
+        kanban = board.load()
+        files = outputs(book, kanban)
+        unknown = unknown_labels(kanban, text_files())
+        if unknown:
+            raise RulebookError("labels that rulebook/labels.json does not define:\n  " + "\n  ".join(unknown))
+    except (RulebookError, board.BoardError, OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 1
     stale = []

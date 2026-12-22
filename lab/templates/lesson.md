@@ -1,6 +1,6 @@
 # Lesson: <short title>
 
-<!-- Copy to knowledge/lessons/<yyyy-mm-dd>-<short-name>.md after the harness owners decide (gate G7).
+<!-- Copy to knowledge/lessons/<yyyy-mm-dd>-<short-name>.md after the harness owners decide (gate G8).
      Agents read lessons as context, so write facts and instructions, not stories.
      No secrets, personal data, customer data or production records. -->
 

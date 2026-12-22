@@ -11,6 +11,8 @@ Thank you for helping. haistack protects code and data, so changes get careful r
 
 - **Rules live in `rulebook/rules.json` only.** Run `python3 tools/render.py` after a change and
   commit the rendered files. CI fails when they drift.
+- **Board label names live in `rulebook/labels.json` only.** Use full names from that file in docs,
+  skills and tests, so `tools/rename_labels.py` can find them.
 - **Every block needs a test.** A new guard rule needs attack cases and benign cases in
   `guard/tests/corpus/`. A bug fix needs the input that showed the bug.
 - **No new runtime dependencies in the guard.** It runs on Python 3.9+ with the standard library,

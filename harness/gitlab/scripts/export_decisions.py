@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Export the record of human decisions in a GitLab group to JSON Lines.
 
-GitLab is where people decide: they accept issues, approve specs and MRs,
+GitLab is where people decide: they accept issues, approve specs, designs and MRs,
 merge, add override labels and approve deployments. This script copies who
 decided what, and when, into files that the CI job uploads to the haistack
 audit bucket (S3 Object Lock, five years). So the decision record does not
@@ -28,9 +28,10 @@ import urllib.parse
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import board  # noqa: E402
 from check_mr import Api, project_ref  # noqa: E402
 
-DECISION_LABEL_PREFIXES = ("haistack::", "haistack-override-")
+DECISION_LABEL_PREFIXES = ("haistack::", board.OVERRIDE_PREFIX)
 
 
 def user(obj: Any) -> Optional[str]:
@@ -39,10 +40,6 @@ def user(obj: Any) -> Optional[str]:
 
 def pick(obj: Dict[str, Any], keys: Iterable[str]) -> Dict[str, Any]:
     return {k: obj.get(k) for k in keys if k in obj}
-
-
-def is_decision_label(name: str) -> bool:
-    return name.startswith(DECISION_LABEL_PREFIXES)
 
 
 def window(since: Optional[str], until: Optional[str], now: Optional[dt.datetime] = None) -> List[str]:
@@ -54,10 +51,14 @@ def window(since: Optional[str], until: Optional[str], now: Optional[dt.datetime
 
 
 class Exporter:
-    def __init__(self, api: Api, group: str, since: str, until: str) -> None:
+    def __init__(self, api: Api, group: str, since: str, until: str, kanban: Optional[board.Board] = None) -> None:
         self.api, self.group, self.since, self.until = api, group, since, until
+        self.kanban = kanban or board.load()
         self.records: List[Dict[str, Any]] = []
         self.notes: List[str] = []
+
+    def is_decision_label(self, name: str) -> bool:
+        return name.startswith(DECISION_LABEL_PREFIXES) or self.kanban.is_board_label(name)
 
     def add(self, kind: str, data: Dict[str, Any]) -> None:
         self.records.append({"type": kind, "group": self.group, "data": data})
@@ -81,7 +82,7 @@ class Exporter:
         for ev in events:
             name = ((ev.get("label") or {}).get("name") or "")
             when = str(ev.get("created_at") or "")
-            if is_decision_label(name) and self.since <= when < self.until:
+            if self.is_decision_label(name) and self.since <= when < self.until:
                 self.add("label_event", {"target": kind[:-1], "project_id": pid, "iid": iid, "label": name,
                                          "action": ev.get("action"), "user": user(ev.get("user")), "at": when})
 
@@ -102,7 +103,7 @@ class Exporter:
     def issues(self) -> None:
         for issue in self.api.get("groups/%s/issues?%s" % (project_ref(self.group), self.q(scope="all", state="all"))) or []:
             labels = issue.get("labels") or []
-            if not any(is_decision_label(l) for l in labels):
+            if not any(self.is_decision_label(l) for l in labels):
                 continue
             pid, iid = issue.get("project_id"), issue.get("iid")
             data = pick(issue, ["id", "iid", "project_id", "title", "state", "labels", "web_url", "created_at", "closed_at"])
@@ -171,6 +172,7 @@ def main(argv: Optional[Sequence[str]] = None, api_factory: Optional[Callable[[s
     p.add_argument("--since")
     p.add_argument("--until")
     p.add_argument("--out", default="decisions")
+    p.add_argument("--labels", help="labels.json (default: the haistack board labels next to the rulebook)")
     args = p.parse_args(argv)
     token, base = os.environ.get("HAISTACK_EXPORT_TOKEN", ""), os.environ.get("CI_API_V4_URL", "")
     if not token or not base:
@@ -178,7 +180,7 @@ def main(argv: Optional[Sequence[str]] = None, api_factory: Optional[Callable[[s
         return 2
     since, until = window(args.since, args.until)
     api = (api_factory or Api)(base, token)
-    exporter = Exporter(api, args.group, since, until)
+    exporter = Exporter(api, args.group, since, until, board.load(args.labels))
     records = exporter.run()
     manifest = write(args.out, args.group, since, until, records, exporter.notes,
                      dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))

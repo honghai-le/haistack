@@ -24,6 +24,8 @@
 ---
 
 <!--
-haistack gate G1 (intake): a product owner or the on-call lead adds the label haistack::accepted.
-AI tools never add that label.
+Board labels for a new bug: phase::intake, status::todo, type::bug.
+haistack gate G1 (intake): a product owner or the on-call lead approves the issue on the board.
+AI tools never do that. A bug that touches an API, stored data, permissions or infrastructure
+needs a design review: the tech lead moves the card to the design phase.
 -->

@@ -7,7 +7,7 @@ change. haistack makes both steps cheap and keeps people in charge of the second
 flowchart LR
   F[Failure<br/>rejected MR, failed pilot,<br/>rollback, incident,<br/>false positive] --> R[Failure record<br/>human feedback,<br/>cause, proposal]
   R --> P[Lab report<br/>repeats, open decisions,<br/>changes that did not work]
-  P --> D{Harness owners<br/>decide - G7}
+  P --> D{Harness owners<br/>decide - G8}
   D -->|accept| C[Change by MR<br/>rule, skill, policy,<br/>guard test, knowledge]
   D -->|reject| X[Closed with reason]
   C --> M[Measure<br/>did the cause come back?]
@@ -36,6 +36,7 @@ The AI suggests a cause category; a person confirms it (`category_confirmed_by`)
 | Category | Means | Usual fix |
 | --- | --- | --- |
 | `spec-gap` | The spec did not say what was needed | Analyze skill, spec template |
+| `design-gap` | The design was wrong or missed a case, and the review did not catch it | Design skill, design template and review checklist |
 | `context-missing` | The agent did not know something the team knows | Knowledge page, AGENTS.md |
 | `test-gap` | Tests did not catch it | QA skill, verify.sh, coverage |
 | `rule-missing` | No rule covered it | New rule in the rulebook |
@@ -75,4 +76,4 @@ days". The report's "changes that did not work" section checks this automaticall
 Systems such as Google's Harness² show that an agent harness can improve itself by proposing
 changes and testing them against benchmarks. haistack borrows the loop (records, proposals,
 measurement) but not the autonomy: a harness that changes its own rules is exactly what an
-attacker wants. Here the AI may propose, with evidence; people decide (HS-003, G7).
+attacker wants. Here the AI may propose, with evidence; people decide (HS-003, G8).

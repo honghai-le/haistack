@@ -452,18 +452,38 @@
           "glab"
         ],
         "subcommands": [
+          "label create",
+          "label edit",
+          "label delete"
+        ],
+        "decision": "deny",
+        "rule_id": "HS-001",
+        "severity": "high",
+        "reason": "People manage labels. GitLab shows old label events under the label's current name, so renaming a label would change the record of who decided what."
+      },
+      {
+        "commands": [
+          "glab"
+        ],
+        "subcommands": [
           "mr create",
           "mr update",
           "mr note",
           "issue create",
           "issue update",
-          "issue note"
+          "issue note",
+          "mr reopen",
+          "issue reopen",
+          "incident note",
+          "work-items create",
+          "work-items update"
         ],
-        "args_regex": "(?i)haistack::(?:accepted|spec-approved)\\b|haistack-override-",
+        "args_regex": "(?i)(?:phase::analyze|phase::design|phase::develop|phase::qa|phase::review|phase::release|status::approved|status::done)(?![\\w-])|haistack-override-",
         "decision": "deny",
         "rule_id": "HS-001",
         "severity": "high",
-        "reason": "Decision labels (haistack::accepted, haistack::spec-approved, haistack-override-*) are human decisions. A person adds them in GitLab, so GitLab records who decided."
+        "reason": "These labels are human decisions: phase::analyze, phase::design, phase::develop, phase::qa, phase::review, phase::release, status::approved, status::done, haistack-override-*. A person sets them in GitLab, so GitLab records who decided. You may set the other board labels after the user confirms.",
+        "generated_from": "rulebook/labels.json"
       },
       {
         "commands": [
@@ -511,7 +531,9 @@
           "issue note",
           "issue create",
           "issue update",
-          "issue close"
+          "issue close",
+          "mr update",
+          "issue reopen"
         ],
         "decision": "ask",
         "rule_id": "HS-302",
@@ -1155,11 +1177,12 @@
               "update_*",
               "reply_to_*"
             ],
-            "any_string_matches": "(?i)haistack::(?:accepted|spec-approved)\\b|haistack-override-",
+            "any_string_matches": "(?i)(?:phase::analyze|phase::design|phase::develop|phase::qa|phase::review|phase::release|status::approved|status::done)(?![\\w-])|haistack-override-",
             "decision": "deny",
             "rule_id": "HS-001",
             "severity": "high",
-            "reason": "Decision labels (haistack::accepted, haistack::spec-approved, haistack-override-*) are human decisions. A person adds them in GitLab, so GitLab records who decided."
+            "reason": "These labels are human decisions: phase::analyze, phase::design, phase::develop, phase::qa, phase::review, phase::release, status::approved, status::done, haistack-override-*. A person sets them in GitLab, so GitLab records who decided. You may set the other board labels after the user confirms.",
+            "generated_from": "rulebook/labels.json"
           }
         ]
       },

@@ -1,10 +1,10 @@
 ---
 name: qa
-description: haistack stage 4. Check an MR against its acceptance criteria, look for weakened tests and missing cases, and post a QA report for a human QA sign-off (gate G4).
+description: haistack stage 5. Check an MR against its acceptance criteria, look for weakened tests and missing cases, and post a QA report for a human QA sign-off (gate G5).
 disable-model-invocation: true
 ---
 
-# QA (stage 4, gate G4)
+# QA (stage 5, gate G5)
 
 Goal: an honest QA report. A human QA engineer signs off by approving the MR in the QA approval rule.
 

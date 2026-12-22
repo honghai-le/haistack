@@ -16,6 +16,7 @@ The *enforced by* column says which layer makes the rule hold. Text an agent rea
 | [HS-002](#hs-002) | Give humans a decision packet | warn | skills, duo-review |
 | [HS-003](#hs-003) | Agents do not change their own rules | block | guard, gitlab, ci |
 | [HS-004](#hs-004) | Mark AI work | block | ci, duo-review |
+| [HS-005](#hs-005) | Design before code | block | ci, duo-review, skills |
 | [HS-101](#hs-101) | Never touch secrets | block | guard, mcp-proxy, bedrock, ci |
 | [HS-102](#hs-102) | Keep data inside approved services | block | managed-settings, aws, kiro-org, sandbox |
 | [HS-103](#hs-103) | Respect the repository data class | block | guard |
@@ -110,6 +111,20 @@ What reviewers check (general files):
 > Flag AI-assisted MRs that do not link an issue.
 
 Enforced by: GitLab CI verify component; GitLab Duo code review instructions.
+
+### HS-005
+
+**Design before code** (block)
+
+What the agent is told:
+
+> Write production code only after a person accepted the issue, approved the spec and approved the design. Small issue types (bugs and chores by default) can skip the design review, unless a person moved the card to the design phase. If the code has to differ from the approved design, stop and tell the user: the design goes back to review.
+
+What reviewers check (general files):
+
+> Flag code that differs from the approved design in the linked issue: a new service, API, data store, dependency, permission or data flow that the design does not name.
+
+Enforced by: GitLab CI verify component; GitLab Duo code review instructions; haistack skills and steering.
 
 ### HS-101
 

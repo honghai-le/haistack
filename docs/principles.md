@@ -7,11 +7,11 @@ shortcut conflicts with one of them, the principle wins.
 
 AI tools collect facts, write drafts, run checks and prepare a **decision packet**: what changed,
 the evidence, the risks, what was not checked, and the options. A person makes every decision that
-matters: accept the work (G1), approve the spec (G2), mark the MR ready (G3), accept the tests (G4),
-merge (G5), deploy (G6) and change the harness (G7).
+matters: accept the work (G1), approve the spec (G2), approve the design (G3), mark the MR ready (G4), accept
+the tests (G5), merge (G6), deploy (G7) and change the harness (G8).
 
 Enforced by: GitLab permissions (agents cannot approve, merge or deploy), decision labels that only
-people may add, `check_mr.py`, protected branches and environments, and the guard (HS-001).
+people may set, `check_mr.py`, protected branches and environments, and the guard (HS-001).
 
 ## 2. The model is not a security boundary.
 
